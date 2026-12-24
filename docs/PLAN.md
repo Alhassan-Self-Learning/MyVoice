@@ -67,6 +67,7 @@ com.myvoice.app
 │   └── organize      Organizer interface and OnDeviceOrganizer
 ├── ai                owner's key and choices, AiFirstOrganizer
 │   └── gemini        Gemini API calls and GeminiOrganizer
+├── voice             listening, recording and speech recognition
 ├── data              DumpRepository, the only way to read or write dumps
 │   └── local         Room entities, DAO, database
 └── ui                one package per screen, plus theme, components, navigation
@@ -101,12 +102,22 @@ Screens read colours and type only from `MaterialTheme`; item kind and listening
 
 ### Stage 3: voice
 
-- Record in a foreground service of type `microphone`. It can only [start while the app is visible](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start), with exceptions that include a tap on a widget or notification, and an app that provides the `VoiceInteractionService`.
-- Android's [`SpeechRecognizer`](https://developer.android.com/reference/android/speech/SpeechRecognizer) gives live words but is documented as not intended for continuous recognition. Expect it to stop at pauses, and restart it without losing words. The manifest needs a `<queries>` entry for `android.speech.RecognitionService`.
-- Save the words so far to the database as they arrive, not only at the end.
-- Two apps generally cannot record at once, so an audio file recorded next to `SpeechRecognizer` may be silent. Feeding our own recording to the recognizer (`EXTRA_AUDIO_SOURCE`, Android 13) avoids that, but support depends on the phone's speech service. Test it early.
-- For mixed Arabic and English, automatic language switching exists from Android 14, again depending on the speech service. Always offer a one-tap switch between العربية and English as well.
-- Sending audio to Gemini could handle mixed speech better, but the owner agreed to send transcripts only. Ask before sending audio.
+Everything is in the `voice` package. `VoiceCapture` runs one dump from the first word to the last. It belongs to the app, not to a screen; `VoiceService` keeps it going with the screen off.
+
+- Android's [`SpeechRecognizer`](https://developer.android.com/reference/android/speech/SpeechRecognizer) is not meant for continuous use and stops at pauses. `VoiceCapture` starts it again, and `Transcript` joins the pieces without losing or repeating words.
+- **Order of attempts:** Google's recognizer, then offline recognizers, then a plain recording in the app's private storage. A recording can be played and turned into text later from its dump (Android 13 and later).
+- Words are saved at most 0.4 seconds after they arrive, in a dump with status `CAPTURED`. `requestOrganize` runs when the owner taps Done.
+- Never use the phone's default recognizer. Pick a service by name and skip this app's own package, because an assistant app has to declare an empty recognizer that can become the default.
+- Android can switch between Arabic and English by itself only when both offline packs are installed and the phone supports it. The one-tap switch always works.
+- `CaptureScreen` listens as soon as it is shown. Opened while a dump is running, it continues that dump.
+- Audio is never sent anywhere by the app. The phone's speech service may use its own servers when online. Ask the owner before sending audio to Gemini.
+
+Still to try on a real phone, because no emulator has these services:
+
+- Whether Google's recognizer beeps each time it starts again.
+- How well listening continues with the screen off on HyperOS and One UI.
+- Which phones can turn a recording into text.
+- How mixed Arabic and English comes out.
 
 ### Stage 4: Gemini
 

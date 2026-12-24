@@ -64,6 +64,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
         keyEntry.message?.let { SettingNote(stringResource(it), MaterialTheme.colorScheme.error) }
         SettingNote(stringResource(R.string.settings_ai_privacy))
+        SpeechSettingsSection()
         SettingRow(
             title = stringResource(R.string.settings_version),
             value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.toClipEntry
@@ -28,7 +29,12 @@ import kotlinx.coroutines.launch
 
 /** The one way to copy text in the app. Everything the app catches must offer it. */
 @Composable
-fun CopyButton(text: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.action_copy)) {
+fun CopyButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.action_copy),
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val copy = rememberCopyAction()
     // Counts taps while the tick shows, so that a second tap shows it for the full time again.
     var ticks by remember { mutableIntStateOf(0) }
@@ -48,7 +54,7 @@ fun CopyButton(text: String, modifier: Modifier = Modifier, label: String = stri
         Icon(
             painterResource(if (ticks > 0) R.drawable.ic_check else R.drawable.ic_copy),
             contentDescription = label,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = tint,
         )
     }
 }

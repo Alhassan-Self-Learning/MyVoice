@@ -71,7 +71,8 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
                 onSort = viewModel::sortWithAi,
                 modifier = Modifier.weight(1f),
             )
-            CopyAllButton(it.dump)
+            // A recording has nothing to copy until it is turned into text.
+            if (it.dump.dump.transcript.isNotEmpty()) CopyAllButton(it.dump)
         }
     }
 
@@ -184,9 +185,13 @@ private fun DumpContent(
                 onClick = if (state.sorting) null else ({ onEdit(item.id) }),
             )
         }
-        if (state.sorting || state.canSortWithAi) {
+        if (dump.dump.transcript.isNotEmpty() && (state.sorting || state.canSortWithAi)) {
             item(key = "sorting") { SortingRow(state, onSort) }
         }
+        if (dump.dump.audioFile != null) {
+            item(key = "recording") { RecordingSection(dump.dump) }
+        }
+        if (dump.dump.transcript.isEmpty()) return@LazyColumn
         item(key = "transcript") {
             LineRow(LineMark.TALK, trailing = { CopyButton(dump.dump.transcript) }) {
                 Text(

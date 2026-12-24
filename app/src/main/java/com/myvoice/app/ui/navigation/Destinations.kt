@@ -12,6 +12,7 @@ data object Library : NavKey
 @Serializable
 data object Settings : NavKey
 
+/** A new dump. It opens already listening. */
 @Serializable
 data object Capture : NavKey
 
