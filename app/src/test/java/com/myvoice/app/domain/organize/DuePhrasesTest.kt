@@ -49,6 +49,12 @@ class DuePhrasesTest {
     }
 
     @Test
+    fun `a minute is a whole minute`() {
+        val at = spokenAt.plusSeconds(45)
+        assertEquals(at.plusMinutes(1), DuePhrases.find("in 1 minute", at)?.at)
+    }
+
+    @Test
     fun `words that name no time to come`() {
         check(null, "buy milk", "أشتري حليب", "look at 5 people", "look at 20 percent", "today at 9 am", "call in", "العشاء لذيذ")
         check(null, "at 5th avenue", "at 5.5", "اليومية", "every morning")

@@ -144,6 +144,8 @@ def main(debug_apk, release_apk):
     wait_until("the app was not killed", lambda: not shell(f"pidof {APP}", check=False).strip(), 20)
     wait_until("the reminder never came", lambda: "Buy milk" in shell("dumpsys notification --noredact"), 120)
     check("a reminder comes on time after the app was killed")
+    # The reminder lies over the top of the screen for a few seconds, where the Back button is.
+    time.sleep(8)
 
     open_app()
     wait_for("Buy milk in 1 minute")

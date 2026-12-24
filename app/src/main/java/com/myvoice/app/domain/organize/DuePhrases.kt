@@ -4,7 +4,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 /** @property planned true when the words can only be about something still to come. */
@@ -66,7 +65,7 @@ object DuePhrases {
         // Days and weeks are counted in whole days.
         unit.startsWith("week") || unit.startsWith("اسب") -> toLocalDate().plusWeeks(amount.toLong()).atTime(DAY_START)
         else -> toLocalDate().plusDays(amount.toLong()).atTime(DAY_START)
-    }.truncatedTo(ChronoUnit.MINUTES)
+    }
 
     private class Day(val date: LocalDate, val ahead: Boolean)
 
