@@ -1,6 +1,7 @@
 package com.myvoice.app.domain.organize
 
 import com.myvoice.app.domain.ItemKind
+import java.time.Instant
 
 /**
  * Sorts a dump with word cues only, in English and Arabic. It needs no network and no key,
@@ -10,7 +11,7 @@ class OnDeviceOrganizer : Organizer {
     override val id = ID
 
     override suspend fun organize(request: OrganizeRequest): OrganizedDump {
-        val items = split(request.transcript).map(::classify)
+        val items = split(request.transcript).map { classify(it, request) }
         return OrganizedDump(title = titleFor(request.transcript), items = items)
     }
 
@@ -21,15 +22,20 @@ class OnDeviceOrganizer : Organizer {
             .map { it.trim(' ', ',', '،', '-') }
             .filter { part -> part.any(Char::isLetterOrDigit) }
 
-    private fun classify(part: String): OrganizedItem {
+    private fun classify(part: String, request: OrganizeRequest): OrganizedItem {
+        val spokenAt = Instant.ofEpochMilli(request.capturedAt).atZone(request.zone).toLocalDateTime()
+        val due = DuePhrases.find(part, spokenAt)
+        val dueAt = due?.at?.atZone(request.zone)?.toInstant()?.toEpochMilli()
         TASK_LEAD.find(part)?.let { lead ->
             val rest = part.substring(lead.range.last + 1).trim()
             // "I need to" alone says nothing, so keep the words as they were.
-            return OrganizedItem(ItemKind.TASK, rest.ifEmpty { part }.capitalized())
+            return OrganizedItem(ItemKind.TASK, rest.ifEmpty { part }.capitalized(), dueAt)
         }
         val kind = when {
             IDEA.containsMatchIn(part) -> ItemKind.IDEA
             JOURNAL.containsMatchIn(part) -> ItemKind.JOURNAL
+            // "Dentist tomorrow at 4" has no task word, but it is an appointment.
+            due?.planned == true -> return OrganizedItem(ItemKind.TASK, part.capitalized(), dueAt)
             else -> ItemKind.NOTE
         }
         return OrganizedItem(kind, part.capitalized())

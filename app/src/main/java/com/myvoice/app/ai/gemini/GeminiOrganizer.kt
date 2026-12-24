@@ -159,8 +159,9 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
             Due times, for TASK only
             - Set "due" only when a day or time was said. Format: yyyy-MM-ddTHH:mm, local time, no offset.
             - Work out "tomorrow", "next Friday", «بكرة», «الأسبوع الجاي» and similar from "spokenAt".
-            - A day without a time is 09:00. Morning is 09:00, noon 12:00, afternoon 15:00, evening 19:00, night 21:00.
+            - A day without a time is 09:00, but today without a time is 19:00. Morning is 09:00, noon 12:00, afternoon 15:00, evening 19:00, night 21:00.
             - A time without a day is the next time the clock shows it. For an hour without am or pm, choose the likelier one for that activity.
+            - Leave "due" out when the time was already past at "spokenAt".
             - Leave the day and time out of "text" when "due" says the same. For repeating things such as "every Monday", set "due" to the first time and keep the repetition in "text".
 
             The rest
