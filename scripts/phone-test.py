@@ -83,10 +83,14 @@ def open_app():
     return shell(f"am start -W -n {APP}/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
 
 
+def crashes():
+    log = adb("logcat", "-b", "crash", "-d", check=False)
+    return log if APP in log else ""
+
+
 def check(name):
-    crashes = adb("logcat", "-b", "crash", "-d")
-    if APP in crashes:
-        raise SystemExit(f"FAILED: crashed during '{name}'\n{crashes}")
+    if crashes():
+        raise SystemExit(f"FAILED: crashed during '{name}'")
     print(f"ok  {name}", flush=True)
 
 
@@ -170,4 +174,9 @@ def main(debug_apk, release_apk):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    try:
+        main(*sys.argv[1:])
+    except SystemExit:
+        print(crashes())
+        print(shell("logcat -d | grep -iE 'myvoice|AndroidRuntime' | tail -60", check=False))
+        raise
