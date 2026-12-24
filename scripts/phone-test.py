@@ -91,7 +91,7 @@ def check(name):
 
 
 def main(debug_apk, release_apk):
-    if shell("getprop ro.kernel.qemu").strip() != "1" and "emulator" not in shell("getprop ro.product.device ro.hardware"):
+    if shell("getprop ro.hardware").strip() not in ("ranchu", "goldfish"):
         raise SystemExit("This is not an emulator.")
     api = int(shell("getprop ro.build.version.sdk"))
     print(f"Android API {api}")
