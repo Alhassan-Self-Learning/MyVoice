@@ -21,6 +21,7 @@ import com.myvoice.app.ui.components.fullDueText
 
 internal const val TASK_NOTIFICATION = 2
 private const val REVIEW_NOTIFICATION = 3
+private const val REVIEW_REQUEST = -1
 private const val TASK_TAG = "task-"
 private const val TASK_CHANNEL = "reminders"
 private const val REVIEW_CHANNEL = "review"
@@ -61,9 +62,10 @@ class ReminderNotifications(private val context: Context) : ReminderNotifier {
     override fun showReview(openTasks: Int) {
         val open = PendingIntent.getActivity(
             context,
-            0,
+            // Android tells these apart by number only, and the tasks use their ids.
+            REVIEW_REQUEST,
             MainActivity.openReview(context),
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, REVIEW_CHANNEL)
             .setSmallIcon(R.drawable.ic_wave)
