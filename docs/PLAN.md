@@ -88,7 +88,12 @@ Columns for audio files, language, due times, pins and tags already exist, so st
 
 ### Stage 2: look
 
-Replace the contents of `ui/theme/` and the `ic_launcher_*` drawables and keep their names. Screens read colours and type only from `MaterialTheme`. Check every screen in Arabic, because the layout mirrors.
+Screens read colours and type only from `MaterialTheme`; item kind and listening colours are in `MaterialTheme.voice`. Check every screen in Arabic, because the layout mirrors.
+
+- Everything caught hangs on one line down the start edge, which bends into a different mark for each kind (`LineRow` and `LineMark`). Keep the rest quiet: no cards or gradients.
+- Mango (`colorScheme.tertiary`) is only for the microphone and the way into a capture.
+- `VoiceWave` draws the line while listening. Stage 3 puts it on the capture screen.
+- There is no tab bar. Today opens the library and settings from its header, and `CaptureBar` sits at the bottom.
 
 ### Stage 3: voice
 
