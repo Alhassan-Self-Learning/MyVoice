@@ -1,0 +1,150 @@
+# MyVoice plan
+
+MyVoice is a voice-to-action brain dump for Android. You hold a button, say whatever is on your mind in Arabic, English or both, and the app keeps every word and sorts it into tasks, ideas, notes and journal entries. Anything it catches can be copied with one tap.
+
+This file is the shared reference for every stage. Update it in the same pull request that changes a decision.
+
+## What must be there
+
+1. **AI integration.** Google Gemini organizes the dump, using the owner's own API key.
+2. **Copy everywhere.** Every item, every transcript and every whole dump has a copy button.
+3. **Power button shortcut.** Holding the power button opens MyVoice already listening.
+4. **Built for Android**, with a distinctive look and a simple icon that reflects the idea.
+
+## Decisions
+
+| Topic | Decision | Who decided |
+| --- | --- | --- |
+| AI provider | Google Gemini, behind a swappable interface | Owner |
+| Languages | Arabic and English are equals, also mixed in one dump | Owner |
+| Phones | Xiaomi 12 Pro first, Samsung second, other Android phones after that | Owner |
+| Merging | A stage merges itself once its build and tests pass | Owner |
+| Android versions | Android 10 (API 29) and later | Working choice |
+| App id | `com.myvoice.app` | Working choice, fixed once published to a store |
+| Accounts, sync | None. Data stays on the phone | Working choice |
+| Cloud backup | Off, because dumps are private. Export comes in stage 6 | Working choice |
+
+A working choice was made without asking and is easy to change.
+
+The Xiaomi 12 Pro's [last system version is HyperOS 3 on Android 15](https://www.gizmochina.com/2026/03/31/last-hyperos-update-rolling-out-for-xiaomi-12-and-xiaomi-12-pro/), so anything that needs Android 16 must be optional.
+
+## What similar apps teach
+
+Most of this comes from store listings and vendor pages, so treat it as what the apps claim.
+
+| App | Worth taking | Worth avoiding |
+| --- | --- | --- |
+| [Todoist Ramble](https://www.todoist.com/help/articles/use-ramble-to-add-tasks-by-voice-P1Raq7vVF) | One ramble becomes many tasks with dates and priorities. "Actually, I meant…" corrects the last one | Tasks only; ideas and feelings have no home |
+| [Letterly](https://apps.apple.com/us/app/id6464049772) | Offline recording, recording with the screen off, one-tap widget, rewrite styles, tags | Subscription |
+| [AudioPen](https://apps.apple.com/il/app/audiopen/id6450907086) | Cleans up rambling speech, can ask questions about your notes | [15-minute limit on recordings](https://speakwiseapp.com/blog/talknotes-vs-audiopen), according to a competitor |
+| [Voicenotes](https://voicenotes.com/blog/talknotes-vs-voicenotes) | Simple editing and organizing of transcripts | [Reviewers report recordings that vanished or never uploaded](https://nz.trustpilot.com/review/voicenotes.com?page=2) |
+| [Voiceliner](https://apps.apple.com/gb/app/voiceliner/id1585943144) | Hold to record, everything stays on the device | No AI sorting |
+
+The clearest lesson is that losing a recording is the worst thing such an app can do. That gives the project its first rule: **words are saved before anything else happens to them.**
+
+## Features by stage
+
+| Stage | Contents |
+| --- | --- |
+| 1. Plan and foundation | This plan, app skeleton, local storage, navigation, typed dumps, basic sorting, copy buttons, CI with an APK |
+| 2. Look and icon | Palette, type, motion, app icon, dark and light, right to left |
+| 3. Voice capture | Live words on screen, pause and resume, long sessions, crash-safe saving, offline, language switch |
+| 4. AI organizing | Gemini, API key screen, dates from phrases like "tomorrow at 5", tags, short summary, sort again, edit items |
+| 5. Power button | Assistant role, start listening from the lock screen, setup guide for Xiaomi and Samsung |
+| 6. Extras and polish | Reminders for dated tasks, widget, Quick Settings tile, daily review, export and share, performance, release build |
+
+Left out on purpose, because they conflict with a quick, private, one-person app: accounts, team sharing, meeting recording, always-on wake word (battery cost), and a floating button that needs the Accessibility permission.
+
+Good candidates once stage 6 is done: asking questions about past dumps, and rewriting a dump in a chosen style.
+
+## Architecture
+
+One Gradle module, Kotlin, Jetpack Compose with Material 3, Navigation 3, Room 3. Objects are wired by hand in `AppContainer`; a dependency injection library is not worth its cost at this size.
+
+```
+com.myvoice.app
+├── domain            kinds and states, no Android code
+│   └── organize      Organizer interface and OnDeviceOrganizer
+├── data              DumpRepository, the only way to read or write dumps
+│   └── local         Room entities, DAO, database
+└── ui                one package per screen, plus theme, components, navigation
+```
+
+### Data
+
+- A **dump** is one session: the exact words, where they came from, and how far sorting got (`CAPTURED`, `ORGANIZED`, `FAILED`).
+- An **item** is one sorted piece: `TASK`, `IDEA`, `NOTE` or `JOURNAL`. An event is a task with a due time.
+- **Tags** belong to items.
+
+Columns for audio files, language, due times, pins and tags already exist, so stages 3 and 4 should not need a migration. Any later schema change needs a Room migration and a committed schema file in `app/schemas`. Never use destructive migration.
+
+### Organizing
+
+`Organizer` takes the words and returns sorted items. `DumpRepository.capture` saves the dump, calls the organizer, then stores the result in one transaction. If the organizer throws, the dump stays with status `FAILED` and nothing is lost.
+
+`OnDeviceOrganizer` works from cue phrases in both languages, with no key and no network. Stage 4 adds a Gemini organizer and falls back to this one when there is no key, no network or an error.
+
+## Notes for later stages
+
+### Stage 2: look
+
+Replace the contents of `ui/theme/` and the `ic_launcher_*` drawables and keep their names. Screens read colours and type only from `MaterialTheme`. Check every screen in Arabic, because the layout mirrors.
+
+### Stage 3: voice
+
+- Record in a foreground service of type `microphone`. It can only [start while the app is visible](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start), with exceptions that include a tap on a widget or notification, and an app that provides the `VoiceInteractionService`.
+- Android's [`SpeechRecognizer`](https://developer.android.com/reference/android/speech/SpeechRecognizer) gives live words but is documented as not intended for continuous recognition. Expect it to stop at pauses, and restart it without losing words. The manifest needs a `<queries>` entry for `android.speech.RecognitionService`.
+- Save the words so far to the database as they arrive, not only at the end.
+- Two apps generally cannot record at once, so an audio file recorded next to `SpeechRecognizer` may be silent. Feeding our own recording to the recognizer (`EXTRA_AUDIO_SOURCE`, Android 13) avoids that, but support depends on the phone's speech service. Test it early.
+- For mixed Arabic and English, automatic language switching exists from Android 14, again depending on the speech service. Always offer a one-tap switch between العربية and English as well.
+- Sending audio to Gemini could handle mixed speech better, but the owner agreed to send transcripts only. Ask before sending audio.
+
+### Stage 4: Gemini
+
+- The key is typed into the app's settings, encrypted with a key held in Android Keystore, and never logged, exported or committed.
+- Say on that screen that the words go to Google, and offer an "on this phone only" switch.
+- Ask for structured JSON and check it before saving. Look up the current model names at build time.
+- Send the current date, time zone and languages, so that "tomorrow" and "بكرة" work out correctly.
+- Sorting again must not wipe items that the owner has edited or completed.
+
+### Stage 5: power button
+
+An app gets the power button by becoming the phone's **digital assistant app**. It [qualifies](https://developer.android.com/reference/androidx/core/role/RoleManagerCompat) by providing a `VoiceInteractionService` or by handling `ACTION_ASSIST`. Provide the `VoiceInteractionService`, because it is also what allows the microphone to start from the background, and it can show over the lock screen.
+
+The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
+
+| | Xiaomi (HyperOS) | Samsung (One UI) |
+| --- | --- | --- |
+| Turn the button on | [Settings → Additional settings → Gesture shortcuts → Launch digital assistant](https://xiaomifirmware.com/guides-and-tips/turn-off-gemini-power-button-xiaomi-hyperos/) → hold the power button for 0.5 s | [Settings → Advanced features → Side button → Long press](https://www.samsung.com/ca/support/mobile-devices/how-to-customize-the-side-button-with-new-features-on-your-galaxy-phone-and-tablet/) → Digital assistant |
+| Choose MyVoice | Settings → Apps → Default apps → Digital assistant app | The same path, wording varies |
+| Known risk | On China ROMs the button is reported to go to Xiaomi's own assistant whatever the setting says | Long press then no longer opens the power menu |
+
+No source confirmed a third-party assistant on the HyperOS power button, so this has to be tried on the real phone. If it does not work there, these start listening too: a Quick Settings tile, a home screen widget, and a long press on the app icon.
+
+Installing an update may [clear the assistant setting](https://github.com/anthropics/claude-code/issues/41696), so check the role when the app opens and offer to set it again.
+
+### Background and battery limits, for stages 3 and 5
+
+| | Xiaomi (HyperOS) | Samsung (One UI) |
+| --- | --- | --- |
+| What happens | Autostart is off by default, and Battery Saver stops background services aggressively | Unused apps are put to sleep; "deep sleeping" apps cannot run in the background |
+| What the owner sets | Battery saver → No restrictions, and Autostart on | Add MyVoice to "Never sleeping apps" |
+| After a system update | Autostart may be reset | Settings may revert |
+
+These come from [third-party help pages](https://adguard.com/kb/adguard-for-android/solving-problems/background-work/), so confirm them on a phone. In the app, show the steps for the phone in use, and only when they matter. Never depend on staying alive: recording runs in a visible foreground service, and a stopped app must lose at most the last few words.
+
+## Building
+
+CI builds, tests and lints every pull request and every push to `main`. Each run has a `MyVoice-<number>.apk` under Artifacts, which needs a GitHub sign-in to download.
+
+### Signing
+
+`app/debug.keystore` is a normal Android debug key with the standard public password. It is shared so that each APK installs over the last one without deleting your dumps. It protects nothing, so a store release needs its own private key, kept in GitHub secrets. Moving from the debug key to that one means reinstalling, so export has to exist first.
+
+## Rules for every stage
+
+- No API key, token or private key in the repository. The repository is public.
+- Never log what the owner said.
+- Every visible string exists in English and Arabic.
+- Everything the app catches has a copy button (`ui/components/CopyButton`).
+- New behaviour comes with a test, and CI is green before merging.
