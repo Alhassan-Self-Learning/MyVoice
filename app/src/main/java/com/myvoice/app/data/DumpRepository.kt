@@ -9,41 +9,112 @@ import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.domain.organize.OrganizeRequest
+import com.myvoice.app.domain.organize.OrganizedDump
 import com.myvoice.app.domain.organize.Organizer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class DumpRepository(
     private val dao: DumpDao,
     private val organizer: Organizer,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Sorting runs here, so it goes on when the screen that asked for it is closed. */
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    /**
-     * Saves the words first and sorts them second, so a failure while sorting never loses them.
-     * Returns the id of the new dump.
-     */
+    private val sortingJobs = HashMap<Long, Deferred<Unit>>()
+    private val _sorting = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** The ids of the dumps being sorted right now. */
+    val sorting = _sorting.asStateFlow()
+
+    /** Saves the words and returns the id of the new dump. Sorting goes on in the background. */
     suspend fun capture(transcript: String, source: CaptureSource, languageTag: String? = null): Long {
         val now = clock()
-        val dump = DumpEntity(
-            transcript = transcript.trim(),
-            source = source,
-            status = DumpStatus.CAPTURED,
-            languageTag = languageTag,
-            createdAt = now,
-            updatedAt = now,
+        val id = dao.insertDump(
+            DumpEntity(
+                transcript = transcript.trim(),
+                source = source,
+                status = DumpStatus.CAPTURED,
+                languageTag = languageTag,
+                createdAt = now,
+                updatedAt = now,
+            ),
         )
-        val id = dao.insertDump(dump)
-        try {
-            val organized = organizer.organize(OrganizeRequest(dump.transcript, now, languageTag))
-            dao.saveOrganized(id, organized, organizer.id, clock())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Log the type only: messages could carry the user's words.
-            Log.w("DumpRepository", "Sorting failed: ${e.javaClass.simpleName}")
-            dao.updateStatus(id, DumpStatus.FAILED, clock())
-        }
+        requestOrganize(id)
         return id
+    }
+
+    /**
+     * Sorts a saved dump in the background. Calling it again, after words were added, starts over.
+     * Items the owner has touched are kept. A dump without words is left alone.
+     */
+    fun requestOrganize(dumpId: Long) {
+        startSorting(dumpId) {
+            try {
+                organize(dumpId, organizer::organize)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Log the type only: messages could carry the owner's words.
+                Log.w("DumpRepository", "Sorting failed: ${e.javaClass.simpleName}")
+                dao.updateStatus(dumpId, DumpStatus.FAILED, clock())
+            }
+        }
+    }
+
+    /**
+     * Sorts a dump again with [sort] and waits for it. When [sort] throws, the earlier result
+     * stays and the exception is passed on.
+     */
+    suspend fun organizeAgain(dumpId: Long, sort: suspend (OrganizeRequest) -> OrganizedDump) =
+        startSorting(dumpId) { organize(dumpId, sort) }.await()
+
+    /** Sorts what was saved but not sorted when the app last stopped. Call once, before anything is captured. */
+    fun organizeLeftovers() {
+        val before = clock()
+        scope.launch { dao.findUnsorted(before).forEach(::requestOrganize) }
+    }
+
+    private suspend fun organize(dumpId: Long, sort: suspend (OrganizeRequest) -> OrganizedDump) {
+        val dump = dao.findDump(dumpId) ?: return
+        if (dump.transcript.isBlank()) return
+        val organized = sort(
+            OrganizeRequest(
+                transcript = dump.transcript,
+                capturedAt = dump.createdAt,
+                languageTag = dump.languageTag,
+                kept = dao.touchedItems(dumpId).map { it.text },
+            ),
+        )
+        dao.saveOrganized(dumpId, organized, organized.organizedBy ?: organizer.id, clock())
+    }
+
+    /** Runs one sorting per dump at a time. A newer one replaces the older one. */
+    private fun startSorting(dumpId: Long, block: suspend () -> Unit): Deferred<Unit> = synchronized(sortingJobs) {
+        sortingJobs[dumpId]?.cancel()
+        val job = scope.async(start = CoroutineStart.LAZY) { block() }
+        sortingJobs[dumpId] = job
+        _sorting.update { it + dumpId }
+        job.invokeOnCompletion {
+            synchronized(sortingJobs) {
+                if (sortingJobs[dumpId] === job) {
+                    sortingJobs.remove(dumpId)
+                    _sorting.update { it - dumpId }
+                }
+            }
+        }
+        job.start()
+        job
     }
 
     fun observeDump(id: Long): Flow<DumpWithItems?> = dao.observeDump(id)
@@ -59,6 +130,12 @@ class DumpRepository(
         val now = clock()
         dao.setCompleted(itemId, if (done) now else null, now)
     }
+
+    /** Only tasks have a due time, so it is dropped for the other kinds. */
+    suspend fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?) =
+        dao.updateItem(itemId, kind, text.trim(), dueAt.takeIf { kind == ItemKind.TASK }, clock())
+
+    suspend fun deleteItem(itemId: Long) = dao.deleteItem(itemId)
 
     suspend fun deleteDump(id: Long) = dao.deleteDump(id)
 

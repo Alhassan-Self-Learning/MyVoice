@@ -2,7 +2,7 @@
 
 A voice-to-action brain dump for Android. Say what is on your mind, and MyVoice sorts it into tasks, ideas, notes and journal entries that you can copy with one tap. It speaks Arabic and English.
 
-Voice capture, Gemini and the power button shortcut are on the way. Today you can type a dump and have it sorted on the phone. See [the plan](docs/PLAN.md) for the stages.
+Voice capture and the power button shortcut are on the way. Today you can type a dump and have it sorted, on the phone or by Google Gemini with your own API key, which you enter in the app's settings. See [the plan](docs/PLAN.md) for the stages.
 
 ## Install
 

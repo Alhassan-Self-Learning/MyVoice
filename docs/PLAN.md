@@ -65,6 +65,8 @@ One Gradle module, Kotlin, Jetpack Compose with Material 3, Navigation 3, Room 3
 com.myvoice.app
 ├── domain            kinds and states, no Android code
 │   └── organize      Organizer interface and OnDeviceOrganizer
+├── ai                owner's key and choices, AiFirstOrganizer
+│   └── gemini        Gemini API calls and GeminiOrganizer
 ├── data              DumpRepository, the only way to read or write dumps
 │   └── local         Room entities, DAO, database
 └── ui                one package per screen, plus theme, components, navigation
@@ -80,9 +82,11 @@ Columns for audio files, language, due times, pins and tags already exist, so st
 
 ### Organizing
 
-`Organizer` takes the words and returns sorted items. `DumpRepository.capture` saves the dump, calls the organizer, then stores the result in one transaction. If the organizer throws, the dump stays with status `FAILED` and nothing is lost.
+`Organizer` takes the words and returns sorted items. `DumpRepository.capture` saves the dump, returns, and sorts in the background with `requestOrganize(dumpId)`. That function also sorts dumps saved any other way, and can be called again after words were added. If the organizer throws, the dump stays with status `FAILED` and nothing is lost. Dumps left unsorted by a crash are sorted at the next start.
 
-`OnDeviceOrganizer` works from cue phrases in both languages, with no key and no network. Stage 4 adds a Gemini organizer and falls back to this one when there is no key, no network or an error.
+`AiFirstOrganizer` asks Gemini when the owner has entered a key and left it on. Otherwise, or when Gemini fails, `OnDeviceOrganizer` works from cue phrases in both languages, with no key and no network. `dumps.organizedBy` says which one did it.
+
+Sorting again replaces the items of a dump, except those the owner has edited, finished or pinned. Those have `updatedAt` later than `createdAt`, so every change to an item must move `updatedAt`.
 
 ## Notes for later stages
 
@@ -106,11 +110,13 @@ Screens read colours and type only from `MaterialTheme`; item kind and listening
 
 ### Stage 4: Gemini
 
-- The key is typed into the app's settings, encrypted with a key held in Android Keystore, and never logged, exported or committed.
-- Say on that screen that the words go to Google, and offer an "on this phone only" switch.
-- Ask for structured JSON and check it before saving. Look up the current model names at build time.
-- Send the current date, time zone and languages, so that "tomorrow" and "بكرة" work out correctly.
-- Sorting again must not wipe items that the owner has edited or completed.
+- The key is typed into settings, encrypted with a key held in Android Keystore, and never logged, exported or committed. It is sent only to Google, in a header.
+- Only the text of a dump is sent, never audio, together with the time it was said, the time zone, the language and any items to keep.
+- The model is `gemini-3.8-flash`, with `gemini-flash-latest` as the way out when Google retires it. Both names are in `GeminiApi`. Look them up again when touching this. Google has [announced a price rise for January 2027](https://startupcredits.fyi/blog/gemini-api-pricing/), according to third parties; a free tier exists.
+- The answer is JSON in a fixed shape and is checked before saving. A cut-off, blocked or empty answer counts as a failure.
+- A day without a time is stored as 09:00, because items have no "all day" flag. Reminders in stage 6 should know this.
+- Google's free tier may use the text to improve products, with human review. The settings screen says so.
+- Not yet tried: a real key against the real service, and Android Keystore on a real phone. Tests use a local stand-in for both.
 
 ### Stage 5: power button
 

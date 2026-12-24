@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only used to sort dumps with Gemini, once the owner has entered a key. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Backup is off because dumps are private; export arrives in stage 6. -->
     <application
         android:name=".MyVoiceApplication"

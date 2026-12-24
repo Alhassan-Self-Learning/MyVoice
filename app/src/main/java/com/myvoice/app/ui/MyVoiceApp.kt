@@ -11,7 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.myvoice.app.data.DumpRepository
+import com.myvoice.app.AppContainer
 import com.myvoice.app.ui.capture.CaptureScreen
 import com.myvoice.app.ui.capture.CaptureViewModel
 import com.myvoice.app.ui.detail.DumpDetailScreen
@@ -25,11 +25,13 @@ import com.myvoice.app.ui.navigation.Settings
 import com.myvoice.app.ui.navigation.Today
 import com.myvoice.app.ui.navigation.goBack
 import com.myvoice.app.ui.settings.SettingsScreen
+import com.myvoice.app.ui.settings.SettingsViewModel
 import com.myvoice.app.ui.today.TodayScreen
 import com.myvoice.app.ui.today.TodayViewModel
 
 @Composable
-fun MyVoiceApp(repository: DumpRepository) {
+fun MyVoiceApp(container: AppContainer) {
+    val repository = container.dumpRepository
     val backStack = rememberNavBackStack(Today)
 
     Scaffold { padding ->
@@ -60,7 +62,12 @@ fun MyVoiceApp(repository: DumpRepository) {
                         onOpenDump = { backStack.add(DumpDetail(it)) },
                     )
                 }
-                entry<Settings> { SettingsScreen(onBack = { backStack.goBack() }) }
+                entry<Settings> {
+                    SettingsScreen(
+                        viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
+                        onBack = { backStack.goBack() },
+                    )
+                }
                 entry<Capture> {
                     CaptureScreen(
                         viewModel = viewModel { CaptureViewModel(repository) },
@@ -73,7 +80,9 @@ fun MyVoiceApp(repository: DumpRepository) {
                 }
                 entry<DumpDetail> { key ->
                     DumpDetailScreen(
-                        viewModel = viewModel { DumpDetailViewModel(key.dumpId, repository) },
+                        viewModel = viewModel {
+                            DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
+                        },
                         onBack = { backStack.goBack() },
                     )
                 }

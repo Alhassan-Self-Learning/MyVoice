@@ -39,16 +39,30 @@ interface DumpDao {
     @Query("UPDATE dumps SET status = :status, updatedAt = :now WHERE id = :id")
     suspend fun updateStatus(id: Long, status: DumpStatus, now: Long)
 
-    /** Stores a sorting result in one step, so a dump never shows half of its items. */
+    /** The items the owner has edited, finished or pinned, which sorting again must not touch. */
+    @Query("SELECT * FROM items WHERE dumpId = :dumpId AND updatedAt > createdAt ORDER BY position")
+    suspend fun touchedItems(dumpId: Long): List<ItemEntity>
+
+    @Query("DELETE FROM items WHERE dumpId = :dumpId AND updatedAt <= createdAt")
+    suspend fun deleteUntouchedItems(dumpId: Long)
+
+    /**
+     * Stores a sorting result in one step, so a dump never shows half of its items. The result
+     * replaces an earlier one, except for the items the owner has touched.
+     */
     @Transaction
     suspend fun saveOrganized(dumpId: Long, organized: OrganizedDump, organizedBy: String, now: Long) {
-        organized.items.forEachIndexed { index, item ->
+        deleteUntouchedItems(dumpId)
+        val kept = touchedItems(dumpId)
+        val keptTexts = kept.mapTo(HashSet()) { it.text.lowercase() }
+        val firstPosition = kept.maxOfOrNull { it.position + 1 } ?: 0
+        organized.items.filterNot { it.text.lowercase() in keptTexts }.forEachIndexed { index, item ->
             val itemId = insertItem(
                 ItemEntity(
                     dumpId = dumpId,
                     kind = item.kind,
                     text = item.text,
-                    position = index,
+                    position = firstPosition + index,
                     dueAt = item.dueAt,
                     createdAt = now,
                     updatedAt = now,
@@ -76,20 +90,42 @@ interface DumpDao {
     fun observeOpenTasks(): Flow<List<ItemEntity>>
 
     /**
-     * Finds items whose text contains [escapedQuery]. A plain substring match is used because
+     * Finds items whose text or tags contain [escapedQuery]. A plain substring match is used because
      * Arabic joins words like "the" and "and" to the next word, which word indexes miss.
      */
     @Query(
         """
         SELECT * FROM items
-        WHERE (:kind IS NULL OR kind = :kind) AND text LIKE '%' || :escapedQuery || '%' ESCAPE '\'
+        WHERE (:kind IS NULL OR kind = :kind) AND (
+            text LIKE '%' || :escapedQuery || '%' ESCAPE '\'
+            OR id IN (SELECT itemId FROM item_tags WHERE tag LIKE '%' || :escapedQuery || '%' ESCAPE '\')
+        )
         ORDER BY pinned DESC, createdAt DESC, dumpId DESC, position
         """,
     )
     fun observeItems(kind: ItemKind?, escapedQuery: String): Flow<List<ItemEntity>>
 
-    @Query("UPDATE items SET completedAt = :completedAt, updatedAt = :now WHERE id = :id")
+    // updatedAt always moves past createdAt, because that is what marks an item as touched.
+    @Query("UPDATE items SET completedAt = :completedAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
     suspend fun setCompleted(id: Long, completedAt: Long?, now: Long)
+
+    @Query(
+        """
+        UPDATE items SET kind = :kind, text = :text, dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1)
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateItem(id: Long, kind: ItemKind, text: String, dueAt: Long?, now: Long)
+
+    @Query("DELETE FROM items WHERE id = :id")
+    suspend fun deleteItem(id: Long)
+
+    @Query("SELECT * FROM dumps WHERE id = :id")
+    suspend fun findDump(id: Long): DumpEntity?
+
+    /** Dumps with words that were saved before [before] and never sorted, because the app was stopped. */
+    @Query("SELECT id FROM dumps WHERE status = 'CAPTURED' AND createdAt < :before AND TRIM(transcript) != ''")
+    suspend fun findUnsorted(before: Long): List<Long>
 
     @Query("DELETE FROM dumps WHERE id = :id")
     suspend fun deleteDump(id: Long)
