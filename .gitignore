@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+local.properties
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Never commit keys or secrets. The one exception is the shared debug key,
+# which protects nothing: see docs/PLAN.md, "Signing".
+*.jks
+*.keystore
+!app/debug.keystore
+secrets.properties
+.env
