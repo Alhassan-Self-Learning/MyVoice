@@ -28,10 +28,14 @@ import com.myvoice.app.ui.navigation.Capture
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Library
 import com.myvoice.app.ui.navigation.Settings
+import com.myvoice.app.ui.navigation.Shortcut
 import com.myvoice.app.ui.navigation.Today
 import com.myvoice.app.ui.navigation.goBack
 import com.myvoice.app.ui.settings.SettingsScreen
 import com.myvoice.app.ui.settings.SettingsViewModel
+import com.myvoice.app.ui.shortcut.ShortcutPromptRow
+import com.myvoice.app.ui.shortcut.ShortcutScreen
+import com.myvoice.app.ui.shortcut.ShortcutSetting
 import com.myvoice.app.ui.theme.voice
 import com.myvoice.app.ui.today.TodayScreen
 import com.myvoice.app.ui.today.TodayViewModel
@@ -40,13 +44,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 @Composable
-fun MyVoiceApp(container: AppContainer) {
+fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown: () -> Unit = {}) {
     val repository = container.dumpRepository
     val voice = container.voiceCapture
     val backStack = rememberNavBackStack(Today)
     val phaseNow = remember(voice) { voice.state.value.phase }
     val voicePhase by remember(voice) { voice.state.map { it.phase }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(phaseNow)
+
+    LaunchedEffect(requestedDump) {
+        if (requestedDump != null) {
+            while (backStack.size > 1) backStack.goBack()
+            backStack.add(DumpDetail(requestedDump))
+            onDumpShown()
+        }
+    }
 
     fun goBack() {
         // Leaving while it listens keeps what was said.
@@ -85,6 +97,7 @@ fun MyVoiceApp(container: AppContainer) {
                         onCapture = { backStack.add(Capture) },
                         onOpenLibrary = { backStack.add(Library) },
                         onOpenSettings = { backStack.add(Settings) },
+                        prompt = { ShortcutPromptRow(container.assistantShortcut) { backStack.add(Shortcut) } },
                     )
                 }
                 entry<Library> {
@@ -98,7 +111,13 @@ fun MyVoiceApp(container: AppContainer) {
                     SettingsScreen(
                         viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
                         onBack = ::goBack,
+                        shortcutSection = {
+                            ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
+                        },
                     )
+                }
+                entry<Shortcut> {
+                    ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
                 }
                 entry<Capture> {
                     CaptureScreen(

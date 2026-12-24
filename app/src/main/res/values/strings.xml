@@ -115,4 +115,47 @@
     <string name="settings_ai_remove_key">Remove key</string>
     <string name="settings_ai_last_problem">Last time: %s</string>
     <string name="settings_version">Version</string>
+
+    <string name="widget_description">Starts listening with one tap.</string>
+
+    <string name="saved_title">Saved</string>
+    <string name="saved_body">Your words are safe. Unlock the phone to see them.</string>
+    <string name="saved_open">Unlock and open</string>
+
+    <string name="shortcut_prompt_set_up">Hold the power button to speak, even when the phone is locked.</string>
+    <string name="shortcut_prompt_lost">The power button no longer opens MyVoice. Phones sometimes reset this after an update.</string>
+    <string name="shortcut_prompt_open">Set it up</string>
+    <string name="shortcut_prompt_hide">Not now</string>
+
+    <string name="settings_shortcut">Power button</string>
+    <string name="settings_shortcut_off">Not set up. Choose how to start speaking.</string>
+    <string name="settings_shortcut_on">MyVoice is the phone\'s assistant. Hold the power button to speak.</string>
+
+    <string name="shortcut_title">Power button</string>
+    <string name="shortcut_intro">Hold the power button and MyVoice opens already listening, even when the phone is locked. The phone decides how long to hold, usually about half a second.</string>
+    <string name="shortcut_assistant_title">Make MyVoice the assistant</string>
+    <string name="shortcut_assistant_body">On the page that opens, tap Digital assistant app and choose MyVoice. It takes the place of Gemini or Google Assistant. If the page looks different, search the phone\'s settings for “assistant”.</string>
+    <string name="shortcut_assistant_done">MyVoice is the phone\'s assistant.</string>
+    <string name="shortcut_assistant_open">Open assistant settings</string>
+    <string name="shortcut_button_title">Give it the power button</string>
+    <string name="shortcut_button_xiaomi">Go to Settings → Additional settings → Gesture shortcuts → Launch digital assistant, and turn on “Press and hold the Power button for 0.5s”. Some versions keep it under Accessibility → General. To turn the phone off later, hold power and volume up together.</string>
+    <string name="shortcut_button_samsung">Go to Settings → Advanced features → Side button → Long press, and choose Digital assistant. To turn the phone off later, swipe down twice from the top and tap the power icon.</string>
+    <string name="shortcut_button_other">Search the phone\'s settings for “power button” and set holding it to open the digital assistant. On a Pixel it is under System → Gestures. To turn the phone off later, hold power and volume up together.</string>
+    <string name="shortcut_button_open">Open Settings</string>
+    <string name="shortcut_xiaomi_title">Let it open over the lock screen</string>
+    <string name="shortcut_xiaomi_body">Xiaomi may block this at first. Under Other permissions, allow “Show on Lock screen” and “Open new windows while running in the background”.</string>
+    <string name="shortcut_xiaomi_open">Open permissions</string>
+    <string name="shortcut_try_title">Try it</string>
+    <string name="shortcut_try_body">Lock the phone, then hold the power button until MyVoice opens.</string>
+    <string name="shortcut_try_done">It works. The phone last opened MyVoice as its assistant %s.</string>
+    <string name="shortcut_other_title">Other quick ways to speak</string>
+    <string name="shortcut_other_body">Some phones keep the power button for their own assistant. These start listening too.</string>
+    <string name="shortcut_tile_title">Quick Settings tile</string>
+    <string name="shortcut_tile_body">Swipe down from the top and tap Speak. If it isn\'t there, edit the panel and drag it in.</string>
+    <string name="shortcut_tile_add">Add the tile</string>
+    <string name="shortcut_widget_title">Home screen button</string>
+    <string name="shortcut_widget_body">A MyVoice widget that starts listening with one tap. You can also add it from the home screen\'s widget list.</string>
+    <string name="shortcut_widget_add">Add the button</string>
+    <string name="shortcut_icon_title">App icon</string>
+    <string name="shortcut_icon_body">Hold the MyVoice icon and tap Speak.</string>
 </resources>

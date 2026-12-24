@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_listen"
+        android:shortcutId="listen"
+        android:shortcutShortLabel="@string/action_speak">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.myvoice.app.shortcut.ListenActivity"
+            android:targetPackage="com.myvoice.app" />
+    </shortcut>
+</shortcuts>

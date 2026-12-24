@@ -50,12 +50,14 @@ fun TodayScreen(
     onCapture: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
+    prompt: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openTasksOnly by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         TodayHeader(onOpenLibrary, onOpenSettings)
+        prompt()
         if (state.recentDumps.isNotEmpty()) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp),
