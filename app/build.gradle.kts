@@ -11,7 +11,9 @@ val ciBuildNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").map(Strin
 
 android {
     namespace = "com.myvoice.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.myvoice.app"
