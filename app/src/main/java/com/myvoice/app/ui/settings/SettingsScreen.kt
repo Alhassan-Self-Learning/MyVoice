@@ -40,7 +40,7 @@ import com.myvoice.app.ui.components.message
 private const val KEY_PAGE = "https://aistudio.google.com/apikey"
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, shortcutSection: @Composable () -> Unit = {}) {
     val ai by viewModel.ai.collectAsStateWithLifecycle()
     val keyEntry by viewModel.keyEntry.collectAsStateWithLifecycle()
 
@@ -51,6 +51,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             .verticalScroll(rememberScrollState()),
     ) {
         ScreenHeader(stringResource(R.string.nav_settings), onBack)
+        shortcutSection()
         SettingRow(
             title = stringResource(R.string.settings_organizer),
             value = stringResource(

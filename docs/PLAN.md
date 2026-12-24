@@ -50,8 +50,8 @@ The clearest lesson is that losing a recording is the worst thing such an app ca
 | 2. Look and icon | Palette, type, motion, app icon, dark and light, right to left |
 | 3. Voice capture | Live words on screen, pause and resume, long sessions, crash-safe saving, offline, language switch |
 | 4. AI organizing | Gemini, API key screen, dates from phrases like "tomorrow at 5", tags, short summary, sort again, edit items |
-| 5. Power button | Assistant role, start listening from the lock screen, setup guide for Xiaomi and Samsung |
-| 6. Extras and polish | Reminders for dated tasks, widget, Quick Settings tile, daily review, export and share, performance, release build |
+| 5. Power button | Assistant role, start listening from the lock screen, setup guide for Xiaomi and Samsung, Quick Settings tile, one-button widget, icon shortcut |
+| 6. Extras and polish | Reminders for dated tasks, daily review, export and share, performance, release build |
 
 Left out on purpose, because they conflict with a quick, private, one-person app: accounts, team sharing, meeting recording, always-on wake word (battery cost), and a floating button that needs the Accessibility permission.
 
@@ -67,6 +67,7 @@ com.myvoice.app
 │   └── organize      Organizer interface and OnDeviceOrganizer
 ├── ai                owner's key and choices, AiFirstOrganizer
 │   └── gemini        Gemini API calls and GeminiOrganizer
+├── shortcut          power button, tile, widget and the window they open
 ├── voice             listening, recording and speech recognition
 ├── data              DumpRepository, the only way to read or write dumps
 │   └── local         Room entities, DAO, database
@@ -131,7 +132,14 @@ Still to try on a real phone, because no emulator has these services:
 
 ### Stage 5: power button
 
-An app gets the power button by becoming the phone's **digital assistant app**. It [qualifies](https://developer.android.com/reference/androidx/core/role/RoleManagerCompat) by providing a `VoiceInteractionService` or by handling `ACTION_ASSIST`. Provide the `VoiceInteractionService`, because it is also what allows the microphone to start from the background, and it can show over the lock screen.
+An app gets the power button by becoming the phone's **digital assistant app**. Everything for this is in `shortcut`, and the setup guide is `ui/shortcut/ShortcutScreen`.
+
+- `ListenActivity` is the one way in from outside the app: the assistant, the Quick Settings tile, the widget and the "Speak" shortcut on the app icon all open it. It shows over the lock screen, so it must never show anything caught earlier. After a dump on a locked phone it says only "Saved". Opened again while listening, it carries on with the same dump.
+- `AssistantService` is what Android looks for. The phone lists MyVoice as an assistant only if `res/xml/assistant.xml` is complete, and gives no error otherwise. `AssistantServiceTest` runs Android's own check on it.
+- An assistant must name a `RecognitionService`. On Android 10 and 11, choosing the assistant also makes that the speech recognizer of the whole phone, so the service is switched off there (`@bool/assistant_service`) and those versions use `ACTION_ASSIST`. From Android 12 the two are separate. This was read from the code of Android 10, 12L and 15.
+- Always pick the speech recognizer by name and skip our own package.
+- Apps can't ask for the assistant role with a dialog. The guide opens the settings page and checks the result when the owner returns.
+- Installing an update may [clear the assistant setting](https://github.com/anthropics/claude-code/issues/41696). `AssistantShortcut` notices, and the first screen offers to set it again.
 
 The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
 
@@ -139,11 +147,10 @@ The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
 | --- | --- | --- |
 | Turn the button on | [Settings → Additional settings → Gesture shortcuts → Launch digital assistant](https://xiaomifirmware.com/guides-and-tips/turn-off-gemini-power-button-xiaomi-hyperos/) → hold the power button for 0.5 s | [Settings → Advanced features → Side button → Long press](https://www.samsung.com/ca/support/mobile-devices/how-to-customize-the-side-button-with-new-features-on-your-galaxy-phone-and-tablet/) → Digital assistant |
 | Choose MyVoice | Settings → Apps → Default apps → Digital assistant app | The same path, wording varies |
+| Also needed | Other permissions → "Show on Lock screen" and "Open new windows while running in the background" | Nothing known |
 | Known risk | On China ROMs the button is reported to go to Xiaomi's own assistant whatever the setting says | Long press then no longer opens the power menu |
 
-No source confirmed a third-party assistant on the HyperOS power button, so this has to be tried on the real phone. If it does not work there, these start listening too: a Quick Settings tile, a home screen widget, and a long press on the app icon.
-
-Installing an update may [clear the assistant setting](https://github.com/anthropics/claude-code/issues/41696), so check the role when the app opens and offer to set it again.
+**Not tried on a phone yet:** whether HyperOS gives the power button to an assistant that isn't Google's (no source confirmed it), whether listening starts over the lock screen there, and whether the two Xiaomi permissions are needed. The settings paths come from web pages and may be worded differently. The tile, widget and icon shortcut do not depend on any of this.
 
 ### Background and battery limits, for stages 3 and 5
 

@@ -15,9 +15,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.myvoice.app.MainActivity
 import com.myvoice.app.MyVoiceApplication
 import com.myvoice.app.R
+import com.myvoice.app.shortcut.ListenActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,16 +87,11 @@ class VoiceService : Service() {
 
     private fun notification(state: VoiceState): Notification {
         val listening = state.phase == VoicePhase.LISTENING
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_wave)
             .setContentTitle(getString(if (listening) R.string.voice_listening else R.string.voice_paused))
-            .setContentIntent(open)
+            // This window also opens over the lock screen, and carries on with the same dump.
+            .setContentIntent(ListenActivity.pendingIntent(this))
             .setOngoing(true)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)

@@ -1,5 +1,6 @@
 package com.myvoice.app
 
+import android.app.role.RoleManager
 import android.content.Context
 import com.myvoice.app.ai.AiFirstOrganizer
 import com.myvoice.app.ai.AiSettings
@@ -9,6 +10,7 @@ import com.myvoice.app.ai.gemini.GeminiOrganizer
 import com.myvoice.app.data.DumpRepository
 import com.myvoice.app.data.local.MyVoiceDatabase
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
+import com.myvoice.app.shortcut.AssistantShortcut
 import com.myvoice.app.voice.AndroidSpeechEngine
 import com.myvoice.app.voice.RecordingTranscriber
 import com.myvoice.app.voice.Recordings
@@ -38,6 +40,14 @@ class AppContainer(context: Context) {
 
     val dumpRepository by lazy {
         DumpRepository(database.dumpDao(), organizer, deleteRecording = recordings::delete).also { it.organizeLeftovers() }
+    }
+
+    val assistantShortcut by lazy {
+        val app = context.applicationContext
+        AssistantShortcut(
+            preferences = app.getSharedPreferences("shortcut", Context.MODE_PRIVATE),
+            holdsRole = { app.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT) },
+        )
     }
 
     val recordings by lazy { Recordings(File(context.filesDir, "recordings")) }

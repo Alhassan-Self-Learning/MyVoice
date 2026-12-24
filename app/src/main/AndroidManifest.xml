@@ -42,7 +42,72 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Shows over the lock screen, so it never shows anything caught earlier. -->
+        <activity
+            android:name=".shortcut.ListenActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".shortcut.AssistantService"
+            android:enabled="@bool/assistant_service"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/assistant" />
+        </service>
+        <service
+            android:name=".shortcut.AssistantSessionService"
+            android:enabled="@bool/assistant_service"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <!-- No intent filter, so that no app ever picks it to recognize speech. -->
+        <service
+            android:name=".shortcut.NoRecognitionService"
+            android:enabled="@bool/assistant_service"
+            android:exported="false" />
+
+        <service
+            android:name=".shortcut.ListenTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_voice_mark"
+            android:label="@string/action_speak"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".shortcut.ListenWidget"
+            android:exported="false"
+            android:label="@string/action_speak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_listen" />
+        </receiver>
 
         <service
             android:name=".voice.VoiceService"
