@@ -40,6 +40,18 @@ def screen():
     return found
 
 
+def close_foreign_dialog(now):
+    """A slow emulator complains about its own apps, such as the launcher. The same about MyVoice is a failure."""
+    stuck = [text for text, _, _ in now if "isn't responding" in text or "keeps stopping" in text]
+    if any("MyVoice" in text for text in stuck):
+        raise SystemExit(f"FAILED: {stuck}")
+    for text, x, y in now:
+        if stuck and text in ("Wait", "Close app"):
+            print("    closed a dialog:", stuck[0])
+            shell(f"input tap {x} {y}")
+            return
+
+
 def wait_for(text, seconds=40):
     end = time.time() + seconds
     while True:
@@ -47,6 +59,7 @@ def wait_for(text, seconds=40):
         for found, x, y in now:
             if text.lower() in found.lower():
                 return x, y
+        close_foreign_dialog(now)
         if time.time() > end:
             raise SystemExit(f"FAILED: '{text}' never appeared. On the screen: {[t for t, _, _ in now]}")
         time.sleep(1)
@@ -59,9 +72,11 @@ def tap(text):
 
 def scroll_to(text):
     for _ in range(12):
-        if any(text.lower() in found.lower() for found, _, _ in screen()):
+        now = screen()
+        if any(text.lower() in found.lower() for found, _, _ in now):
             time.sleep(1)
             return
+        close_foreign_dialog(now)
         shell("input swipe 300 1000 300 500 400")
     raise SystemExit(f"FAILED: could not scroll to '{text}'")
 
@@ -109,7 +124,10 @@ def main(debug_apk, release_apk):
     wait_for("Copy all")
     check("text shared from another app becomes a sorted dump")
 
+    # Nobody updates an app from inside it. Android also closes its old window a moment after the update.
+    shell("input keyevent KEYCODE_HOME")
     adb("install", "-r", release_apk)
+    time.sleep(5)
     open_app()
     wait_for("The door is green")
     check("the release build installs over the debug build and keeps the dumps")
@@ -178,5 +196,5 @@ if __name__ == "__main__":
         main(*sys.argv[1:])
     except SystemExit:
         print(crashes())
-        print(shell("logcat -d | grep -iE 'myvoice|AndroidRuntime' | tail -60", check=False))
+        print(shell("logcat -d | grep -E 'myvoice|MyVoice' | tail -60", check=False))
         raise
