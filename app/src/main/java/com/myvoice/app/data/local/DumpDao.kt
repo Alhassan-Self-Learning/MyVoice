@@ -129,4 +129,29 @@ interface DumpDao {
 
     @Query("DELETE FROM dumps WHERE id = :id")
     suspend fun deleteDump(id: Long)
+
+    @Query(
+        """
+        UPDATE dumps SET transcript = :transcript, languageTag = :languageTag, audioFile = :audioFile,
+            durationMs = :durationMs, updatedAt = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateVoice(
+        id: Long,
+        transcript: String,
+        languageTag: String?,
+        audioFile: String?,
+        durationMs: Long,
+        now: Long,
+    )
+
+    @Query(
+        """
+        UPDATE dumps SET transcript = TRIM(transcript || ' ' || :words), audioFile = :audioFile,
+            status = 'CAPTURED', updatedAt = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun addTranscribedWords(id: Long, words: String, audioFile: String, now: Long)
 }
