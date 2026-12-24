@@ -6,16 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,16 +34,21 @@ import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
 import com.myvoice.app.ui.components.BackButton
+import com.myvoice.app.ui.components.BigCopyButton
 import com.myvoice.app.ui.components.CopyButton
 import com.myvoice.app.ui.components.ItemRow
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.NotificationsOffNote
 import com.myvoice.app.ui.components.message
 import com.myvoice.app.ui.components.rememberCopyAllAction
+import com.myvoice.app.ui.components.share
+import com.myvoice.app.ui.components.shareText
 
 @Composable
 fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var editedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -56,6 +56,11 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
             BackButton(onBack)
             Spacer(Modifier.weight(1f))
+            state?.dump?.takeIf { it.dump.transcript.isNotEmpty() }?.let { dump ->
+                IconButton(onClick = { context.share(dump.shareText(context)) }) {
+                    Icon(painterResource(R.drawable.ic_share), stringResource(R.string.action_share))
+                }
+            }
             IconButton(onClick = { confirmDelete = true }) {
                 Icon(
                     painterResource(R.drawable.ic_delete),
@@ -72,7 +77,9 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             // A recording has nothing to copy until it is turned into text.
-            if (it.dump.dump.transcript.isNotEmpty()) CopyAllButton(it.dump)
+            if (it.dump.dump.transcript.isNotEmpty()) {
+                BigCopyButton(stringResource(R.string.action_copy_all), onClick = rememberCopyAllAction(it.dump))
+            }
         }
     }
 
@@ -83,6 +90,7 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
                 viewModel.editItem(item.id, kind, text, dueAt)
                 editedItemId = null
             },
+            onPinnedChange = { viewModel.setPinned(item.id, it) },
             onDelete = {
                 viewModel.deleteItem(item.id)
                 editedItemId = null
@@ -108,22 +116,6 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-    }
-}
-
-@Composable
-private fun CopyAllButton(dump: DumpWithItems) {
-    Button(
-        onClick = rememberCopyAllAction(dump),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
-            .heightIn(min = 76.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.action_copy_all), style = MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -184,6 +176,10 @@ private fun DumpContent(
                 // Sorting replaces the items, which would throw an edit in progress away.
                 onClick = if (state.sorting) null else ({ onEdit(item.id) }),
             )
+        }
+        val now = System.currentTimeMillis()
+        if (dump.items.any { it.completedAt == null && (it.dueAt ?: 0) > now }) {
+            item(key = "reminders") { NotificationsOffNote(Modifier.padding(start = 64.dp)) }
         }
         if (dump.dump.transcript.isNotEmpty() && (state.sorting || state.canSortWithAi)) {
             item(key = "sorting") { SortingRow(state, onSort) }

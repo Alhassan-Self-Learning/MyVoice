@@ -14,9 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +26,7 @@ import com.myvoice.app.R
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.ui.components.FilterOption
+import com.myvoice.app.ui.components.TimeDialog
 import com.myvoice.app.ui.components.dueText
 import com.myvoice.app.ui.components.itemLabel
 import java.time.Instant
@@ -41,6 +40,7 @@ import java.time.ZoneOffset
 fun ItemEditor(
     item: ItemEntity,
     onSave: (kind: ItemKind, text: String, dueAt: Long?) -> Unit,
+    onPinnedChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -85,6 +85,9 @@ fun ItemEditor(
                         TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.edit_remove_time)) }
                     }
                 }
+                TextButton(onClick = { onPinnedChange(!item.pinned) }) {
+                    Text(stringResource(if (item.pinned) R.string.edit_unpin else R.string.edit_pin))
+                }
                 TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.edit_delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -108,7 +111,6 @@ private fun DuePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () ->
         ?: LocalDate.now(zone).plusDays(1).atTime(LocalTime.of(9, 0))
     // The date picker counts days in UTC, whatever the phone's zone is.
     val date = rememberDatePickerState(start.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-    val time = rememberTimePickerState(start.hour, start.minute)
     var dayPicked by rememberSaveable { mutableStateOf(false) }
 
     if (!dayPicked) {
@@ -123,19 +125,14 @@ private fun DuePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () ->
         ) { DatePicker(date, Modifier.verticalScroll(rememberScrollState())) }
         return
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { TimePicker(time, Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    date.selectedDateMillis?.let { millis ->
-                        val day = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                        onPicked(day.atTime(time.hour, time.minute).atZone(zone).toInstant().toEpochMilli())
-                    }
-                },
-            ) { Text(stringResource(R.string.action_save)) }
+    TimeDialog(
+        initial = start.toLocalTime(),
+        onPicked = { time ->
+            date.selectedDateMillis?.let { millis ->
+                val day = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                onPicked(day.atTime(time).atZone(zone).toInstant().toEpochMilli())
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        onDismiss = onDismiss,
     )
 }

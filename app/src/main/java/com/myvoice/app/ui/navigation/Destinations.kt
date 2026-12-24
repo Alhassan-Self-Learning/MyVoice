@@ -20,6 +20,10 @@ data object Capture : NavKey
 @Serializable
 data object Shortcut : NavKey
 
+/** The end of the day: what is left to do. */
+@Serializable
+data object Review : NavKey
+
 @Serializable
 data class DumpDetail(val dumpId: Long) : NavKey
 

@@ -32,6 +32,10 @@ class Recordings(private val folder: File) {
         file(name).delete()
     }
 
+    fun exists(name: String) = file(name).exists()
+
+    fun sizeOfTranscribed(): Long = folder.listFiles { file -> isTranscribed(file.name) }.orEmpty().sumOf(File::length)
+
     /** Marks a recording whose words are in its dump. Returns the new name. */
     fun markTranscribed(name: String): String {
         val done = name.removeSuffix(".wav") + TRANSCRIBED
@@ -40,6 +44,11 @@ class Recordings(private val folder: File) {
 
     companion object {
         private const val TRANSCRIBED = "-text.wav"
+
+        private val NAME = Regex("""voice-\d+(-text)?\.wav""")
+
+        /** A backup comes from outside the app, so its file names can't be trusted. */
+        fun isRecordingName(name: String) = NAME.matches(name)
 
         fun isTranscribed(name: String) = name.endsWith(TRANSCRIBED)
     }

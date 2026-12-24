@@ -33,6 +33,7 @@
     <string name="item_journal">Journal</string>
     <string name="item_done">Done</string>
     <string name="due_today">Today at %s</string>
+    <string name="due_tomorrow">Tomorrow at %s</string>
 
     <string name="today_open_tasks">Open tasks</string>
     <string name="today_empty_title">Nothing on your mind yet</string>
@@ -158,4 +159,59 @@
     <string name="shortcut_widget_add">Add the button</string>
     <string name="shortcut_icon_title">App icon</string>
     <string name="shortcut_icon_body">Hold the MyVoice icon and tap Speak.</string>
+    <string name="action_share">Share</string>
+    <string name="item_pinned">Pinned · %s</string>
+    <string name="edit_pin">Pin to the top</string>
+    <string name="edit_unpin">Unpin</string>
+
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_hidden">A task is due</string>
+    <string name="reminder_later">In 1 hour</string>
+    <string name="reminder_blocked">Reminders can\'t appear, because notifications are off for MyVoice.</string>
+    <string name="reminder_allow">Turn on notifications</string>
+
+    <string name="today_review">Review</string>
+    <string name="review_title">Daily review</string>
+    <plurals name="review_open_tasks">
+        <item quantity="one">%d open task</item>
+        <item quantity="other">%d open tasks</item>
+    </plurals>
+    <plurals name="review_done">
+        <item quantity="one">%d task done today</item>
+        <item quantity="other">%d tasks done today</item>
+    </plurals>
+    <string name="review_due">Due</string>
+    <string name="review_undated">No date yet</string>
+    <string name="review_thoughts">On your mind today</string>
+    <string name="review_tomorrow">Move to tomorrow</string>
+    <string name="review_empty">Nothing left for today</string>
+    <string name="review_copy">Copy today</string>
+
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_reminders_body">A task with a date and time reminds you when it is due.</string>
+    <string name="settings_review">Daily review</string>
+    <string name="settings_review_body">A notification once a day to go over what is left and move it to tomorrow.</string>
+    <string name="settings_review_time">Every day at %s</string>
+    <string name="settings_reminders_xiaomi">Xiaomi phones stop apps in the background, which can hold reminders back. Turn on Autostart for MyVoice, and set its battery saver to No restrictions.</string>
+    <string name="settings_reminders_xiaomi_open">Open Autostart</string>
+    <string name="settings_reminders_samsung">Samsung phones put unused apps to sleep, which can hold reminders back. Under Battery, set MyVoice to Unrestricted.</string>
+    <string name="settings_reminders_samsung_open">Open app settings</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_body">Your dumps are only on this phone. A backup is one file with all of them and their recordings. Anyone who has the file can read it.</string>
+    <string name="settings_backup_save">Save a backup</string>
+    <string name="settings_backup_restore">Restore a backup</string>
+    <string name="settings_backup_working">Working…</string>
+    <plurals name="settings_backup_saved">
+        <item quantity="one">Saved %d dump.</item>
+        <item quantity="other">Saved %d dumps.</item>
+    </plurals>
+    <plurals name="settings_backup_restored">
+        <item quantity="one">Added %d dump. The rest was already here.</item>
+        <item quantity="other">Added %d dumps. Anything else was already here.</item>
+    </plurals>
+    <string name="settings_backup_wrong_file">This file is not a MyVoice backup.</string>
+    <string name="settings_backup_failed">That didn\'t work. Nothing on this phone was changed.</string>
+    <string name="settings_recordings">Recordings that are already text take up %s.</string>
+    <string name="settings_recordings_delete">Delete these recordings</string>
 </resources>

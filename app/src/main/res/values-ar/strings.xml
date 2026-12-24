@@ -31,6 +31,7 @@
     <string name="item_journal">يوميات</string>
     <string name="item_done">تم</string>
     <string name="due_today">اليوم %s</string>
+    <string name="due_tomorrow">غدًا %s</string>
 
     <string name="today_open_tasks">المهام المفتوحة</string>
     <string name="today_empty_title">لا شيء في بالك بعد</string>
@@ -156,4 +157,75 @@
     <string name="shortcut_widget_add">أضف الأداة</string>
     <string name="shortcut_icon_title">أيقونة التطبيق</string>
     <string name="shortcut_icon_body">اضغط مطولًا على أيقونة MyVoice ثم اختر «تكلّم».</string>
+    <string name="action_share">مشاركة</string>
+    <string name="item_pinned">مثبّت · %s</string>
+    <string name="edit_pin">تثبيت في الأعلى</string>
+    <string name="edit_unpin">إلغاء التثبيت</string>
+
+    <string name="reminder_channel">التذكيرات</string>
+    <string name="reminder_hidden">حان موعد مهمة</string>
+    <string name="reminder_later">بعد ساعة</string>
+    <string name="reminder_blocked">لا يمكن أن تظهر التذكيرات لأن إشعارات MyVoice متوقفة.</string>
+    <string name="reminder_allow">تشغيل الإشعارات</string>
+
+    <string name="today_review">مراجعة</string>
+    <string name="review_title">المراجعة اليومية</string>
+    <plurals name="review_open_tasks">
+        <item quantity="zero">لا مهام مفتوحة</item>
+        <item quantity="one">مهمة مفتوحة واحدة</item>
+        <item quantity="two">مهمتان مفتوحتان</item>
+        <item quantity="few">%d مهام مفتوحة</item>
+        <item quantity="many">%d مهمة مفتوحة</item>
+        <item quantity="other">%d مهمة مفتوحة</item>
+    </plurals>
+    <plurals name="review_done">
+        <item quantity="zero">لم تُنجز أي مهمة اليوم</item>
+        <item quantity="one">أُنجزت مهمة واحدة اليوم</item>
+        <item quantity="two">أُنجزت مهمتان اليوم</item>
+        <item quantity="few">أُنجزت %d مهام اليوم</item>
+        <item quantity="many">أُنجزت %d مهمة اليوم</item>
+        <item quantity="other">أُنجزت %d مهمة اليوم</item>
+    </plurals>
+    <string name="review_due">حان موعدها</string>
+    <string name="review_undated">بلا موعد</string>
+    <string name="review_thoughts">ما كان في بالك اليوم</string>
+    <string name="review_tomorrow">نقل إلى الغد</string>
+    <string name="review_empty">لم يبقَ شيء لليوم</string>
+    <string name="review_copy">نسخ اليوم</string>
+
+    <string name="settings_reminders">التذكيرات</string>
+    <string name="settings_reminders_body">تذكّرك كل مهمة لها تاريخ ووقت عندما يحين موعدها.</string>
+    <string name="settings_review">المراجعة اليومية</string>
+    <string name="settings_review_body">إشعار مرة في اليوم لتراجع ما تبقّى وتنقله إلى الغد.</string>
+    <string name="settings_review_time">كل يوم الساعة %s</string>
+    <string name="settings_reminders_xiaomi">توقف هواتف Xiaomi التطبيقات في الخلفية، وقد يؤخر ذلك التذكيرات. فعّل التشغيل التلقائي (Autostart) لتطبيق MyVoice، واجعل توفير البطارية له بلا قيود (No restrictions).</string>
+    <string name="settings_reminders_xiaomi_open">افتح التشغيل التلقائي</string>
+    <string name="settings_reminders_samsung">تضع هواتف Samsung التطبيقات غير المستخدمة في وضع السكون، وقد يؤخر ذلك التذكيرات. من البطارية، اجعل MyVoice غير مقيّد.</string>
+    <string name="settings_reminders_samsung_open">افتح إعدادات التطبيق</string>
+
+    <string name="settings_backup">النسخ الاحتياطي</string>
+    <string name="settings_backup_body">كل ما قلته موجود على هذا الهاتف فقط. النسخة الاحتياطية ملف واحد يضمه كله مع التسجيلات. يستطيع كل من لديه الملف قراءته.</string>
+    <string name="settings_backup_save">حفظ نسخة احتياطية</string>
+    <string name="settings_backup_restore">استعادة نسخة احتياطية</string>
+    <string name="settings_backup_working">جارٍ العمل…</string>
+    <plurals name="settings_backup_saved">
+        <item quantity="zero">لا شيء لحفظه بعد.</item>
+        <item quantity="one">حُفظ تفريغ واحد.</item>
+        <item quantity="two">حُفظ تفريغان.</item>
+        <item quantity="few">حُفظت %d تفريغات.</item>
+        <item quantity="many">حُفظ %d تفريغًا.</item>
+        <item quantity="other">حُفظ %d تفريغ.</item>
+    </plurals>
+    <plurals name="settings_backup_restored">
+        <item quantity="zero">كل ما في الملف موجود هنا بالفعل.</item>
+        <item quantity="one">أُضيف تفريغ واحد. والباقي موجود هنا بالفعل.</item>
+        <item quantity="two">أُضيف تفريغان. والباقي موجود هنا بالفعل.</item>
+        <item quantity="few">أُضيفت %d تفريغات. والباقي موجود هنا بالفعل.</item>
+        <item quantity="many">أُضيف %d تفريغًا. والباقي موجود هنا بالفعل.</item>
+        <item quantity="other">أُضيف %d تفريغ. والباقي موجود هنا بالفعل.</item>
+    </plurals>
+    <string name="settings_backup_wrong_file">هذا الملف ليس نسخة احتياطية من MyVoice.</string>
+    <string name="settings_backup_failed">لم ينجح ذلك. لم يتغير شيء على هذا الهاتف.</string>
+    <string name="settings_recordings">التسجيلات التي صارت نصًا تشغل %s.</string>
+    <string name="settings_recordings_delete">حذف هذه التسجيلات</string>
 </resources>

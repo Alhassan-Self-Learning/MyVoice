@@ -22,8 +22,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.myvoice.app.R
 import com.myvoice.app.data.local.DumpWithItems
-import com.myvoice.app.domain.ItemKind
-import com.myvoice.app.ui.detail.toShareText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -80,8 +78,7 @@ fun rememberCopyAction(): (String) -> Unit {
 /** Copies a whole sorted dump as one plain text. */
 @Composable
 fun rememberCopyAllAction(dump: DumpWithItems): () -> Unit {
-    val context = LocalContext.current
     val copy = rememberCopyAction()
-    val names = ItemKind.entries.associateWith { stringResource(it.label) }
-    return { copy(dump.toShareText(dueName = { fullDueText(context, it) }) { names.getValue(it) }) }
+    val context = LocalContext.current
+    return { copy(dump.shareText(context)) }
 }

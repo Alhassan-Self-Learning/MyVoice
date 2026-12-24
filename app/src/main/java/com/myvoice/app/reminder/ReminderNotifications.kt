@@ -1,6 +1,7 @@
 package com.myvoice.app.reminder
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -88,6 +89,8 @@ class ReminderNotifications(private val context: Context) : ReminderNotifier {
             .setContentTitle(context.getString(title))
             .build()
 
+    // canNotify() asks for the permission.
+    @SuppressLint("MissingPermission")
     private fun show(tag: String?, id: Int, notification: Notification) {
         createChannels()
         if (context.canNotify()) notifications.notify(tag, id, notification)
