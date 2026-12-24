@@ -62,7 +62,13 @@ fun MyVoiceApp(repository: DumpRepository) {
             if (currentTab == TopLevel.TODAY || currentTab == TopLevel.LIBRARY) {
                 ExtendedFloatingActionButton(
                     onClick = { backStack.add(Capture) },
-                    icon = { Icon(painterResource(R.drawable.ic_mic), contentDescription = null) },
+                    icon = {
+                        // The button hides its text from screen readers, so the icon carries the name.
+                        Icon(
+                            painterResource(R.drawable.ic_mic),
+                            contentDescription = stringResource(R.string.action_capture),
+                        )
+                    },
                     text = { Text(stringResource(R.string.action_capture)) },
                 )
             }

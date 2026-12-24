@@ -44,6 +44,28 @@ class OnDeviceOrganizerTest {
     }
 
     @Test
+    fun `splits Arabic joined with and`() = runTest {
+        assertEquals(
+            listOf(TASK to "أشتري الحليب", TASK to "أتصل بأمي", IDEA to "عندي فكرة"),
+            sort("لازم أشتري الحليب ولازم أتصل بأمي وعندي فكرة"),
+        )
+    }
+
+    @Test
+    fun `sorts a dump that mixes both languages`() = runTest {
+        assertEquals(
+            listOf(TASK to "Finish the report", TASK to "أتصل بأمي"),
+            sort("I need to finish the report ولازم أتصل بأمي"),
+        )
+    }
+
+    @Test
+    fun `does not cut a sentence in half`() = runTest {
+        assertEquals(listOf(NOTE to "The list of things I need to do is long"), sort("The list of things I need to do is long"))
+        assertEquals(listOf(TASK to "Do the laundry"), sort("I need to do the laundry"))
+    }
+
+    @Test
     fun `keeps numbers and web addresses whole`() = runTest {
         assertEquals(listOf(NOTE to "It costs 3.50 on example.com"), sort("It costs 3.50 on example.com."))
     }

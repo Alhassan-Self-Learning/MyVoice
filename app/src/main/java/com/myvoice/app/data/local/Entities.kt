@@ -74,5 +74,5 @@ data class ItemTagEntity(val itemId: Long, val tag: String)
 
 data class DumpWithItems(
     @Embedded val dump: DumpEntity,
-    @Relation(parentColumn = "id", entityColumn = "dumpId") val items: List<ItemEntity>,
+    @Relation(parentColumns = ["id"], entityColumns = ["dumpId"]) val items: List<ItemEntity>,
 )
