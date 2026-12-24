@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.myvoice.app.data.local.DumpEntity
 import com.myvoice.app.data.local.MyVoiceDatabase
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
@@ -12,6 +13,7 @@ import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
 import com.myvoice.app.domain.organize.OrganizeRequest
 import com.myvoice.app.domain.organize.OrganizedDump
+import com.myvoice.app.domain.organize.OrganizedItem
 import com.myvoice.app.domain.organize.Organizer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -35,9 +37,31 @@ class DumpRepositoryTest {
     @After
     fun close() = database.close()
 
+    private suspend fun DumpRepository.awaitSorting() = sorting.first { it.isEmpty() }
+
+    private suspend fun DumpRepository.captureSorted(words: String, source: CaptureSource = CaptureSource.TYPED) =
+        capture(words, source).also { awaitSorting() }
+
+    private suspend fun DumpRepository.items(dumpId: Long) =
+        observeDump(dumpId).first()!!.items.sortedBy { it.position }
+
+    /** Answers with whatever [items] holds at the time. */
+    private class FakeOrganizer(vararg items: OrganizedItem) : Organizer {
+        var items = items.toList()
+        val requests = mutableListOf<OrganizeRequest>()
+        override val id = "fake"
+        override suspend fun organize(request: OrganizeRequest): OrganizedDump {
+            requests += request
+            return OrganizedDump("title", items = items)
+        }
+    }
+
+    private fun task(text: String, dueAt: Long? = null, tags: List<String> = emptyList()) =
+        OrganizedItem(ItemKind.TASK, text, dueAt, tags)
+
     @Test
     fun `capture stores the words and the sorted items`() = runBlocking {
-        val id = repository().capture("  I need to buy milk. The door is green ", CaptureSource.TYPED)
+        val id = repository().captureSorted("  I need to buy milk. The door is green ")
 
         val saved = repository().observeDump(id).first()!!
         assertEquals("I need to buy milk. The door is green", saved.dump.transcript)
@@ -53,7 +77,7 @@ class DumpRepositoryTest {
             override suspend fun organize(request: OrganizeRequest): OrganizedDump = error("no network")
         }
 
-        val id = repository(failing).capture("Precious thought", CaptureSource.VOICE)
+        val id = repository(failing).captureSorted("Precious thought", CaptureSource.VOICE)
 
         val saved = repository().observeDump(id).first()!!
         assertEquals("Precious thought", saved.dump.transcript)
@@ -64,7 +88,7 @@ class DumpRepositoryTest {
     @Test
     fun `search filters by kind and treats wildcards as text`() = runBlocking {
         val repository = repository()
-        repository.capture("I need to get 100% cotton. Cotton is soft", CaptureSource.TYPED)
+        repository.captureSorted("I need to get 100% cotton. Cotton is soft")
 
         assertEquals(2, repository.observeItems(kind = null, query = "cotton").first().size)
         assertEquals(1, repository.observeItems(ItemKind.TASK, "cotton").first().size)
@@ -74,7 +98,7 @@ class DumpRepositoryTest {
     @Test
     fun `done tasks leave the open list and can come back`() = runBlocking {
         val repository = repository()
-        repository.capture("I need to buy milk", CaptureSource.TYPED)
+        repository.captureSorted("I need to buy milk")
         val task = repository.observeOpenTasks().first().single()
 
         repository.setDone(task.id, true)
@@ -87,11 +111,96 @@ class DumpRepositoryTest {
     @Test
     fun `deleting a dump deletes its items`() = runBlocking {
         val repository = repository()
-        val id = repository.capture("I need to buy milk", CaptureSource.TYPED)
+        val id = repository.captureSorted("I need to buy milk")
 
         repository.deleteDump(id)
 
         assertNull(repository.observeDump(id).first())
         assertTrue(repository.observeItems(kind = null, query = "").first().isEmpty())
+    }
+
+    @Test
+    fun `sorting again replaces items but keeps the ones the owner touched`() = runBlocking {
+        val organizer = FakeOrganizer(task("Buy milk"), task("Call Sara"), task("Pay rent"))
+        val repository = repository(organizer)
+        val id = repository.captureSorted("words")
+        val (milk, sara) = repository.items(id)
+        repository.setDone(milk.id, true)
+        repository.editItem(sara.id, ItemKind.TASK, " Call Sarah ", dueAt = 5)
+
+        organizer.items = listOf(task("buy milk"), task("Pay the rent"))
+        repository.organizeAgain(id, organizer::organize)
+
+        assertEquals(listOf("Buy milk", "Call Sarah", "Pay the rent"), repository.items(id).map { it.text })
+        assertNotNull(repository.items(id)[0].completedAt)
+        assertEquals(5L, repository.items(id)[1].dueAt)
+        assertEquals(listOf("Buy milk", "Call Sarah"), organizer.requests.last().kept)
+    }
+
+    @Test
+    fun `a failed second sorting changes nothing`() = runBlocking {
+        val repository = repository(FakeOrganizer(task("Buy milk")))
+        val id = repository.captureSorted("words")
+
+        val failure = runCatching { repository.organizeAgain(id) { error("no network") } }
+
+        assertTrue(failure.isFailure)
+        assertEquals("Buy milk", repository.items(id).single().text)
+        assertEquals(DumpStatus.ORGANIZED, repository.observeDump(id).first()!!.dump.status)
+    }
+
+    @Test
+    fun `a dump without words waits until it has some`() = runBlocking {
+        val organizer = FakeOrganizer(task("Buy milk"))
+        val repository = repository(organizer)
+        val id = repository.captureSorted("  ", CaptureSource.VOICE)
+
+        assertEquals(DumpStatus.CAPTURED, repository.observeDump(id).first()!!.dump.status)
+        assertTrue(organizer.requests.isEmpty())
+    }
+
+    @Test
+    fun `dumps left unsorted by a crash are sorted at the next start`() = runBlocking {
+        fun dump(words: String, status: DumpStatus) = DumpEntity(
+            transcript = words,
+            source = CaptureSource.VOICE,
+            status = status,
+            createdAt = 1,
+            updatedAt = 1,
+        )
+        val left = database.dumpDao().insertDump(dump("I need to buy milk", DumpStatus.CAPTURED))
+        val blank = database.dumpDao().insertDump(dump("", DumpStatus.CAPTURED))
+        val repository = repository()
+
+        repository.organizeLeftovers()
+
+        val sorted = repository.observeDump(left).first { it!!.dump.status == DumpStatus.ORGANIZED }!!
+        assertEquals("Buy milk", sorted.items.single().text)
+        assertEquals(DumpStatus.CAPTURED, repository.observeDump(blank).first()!!.dump.status)
+    }
+
+    @Test
+    fun `tags are kept with their item and can be searched`() = runBlocking {
+        val repository = repository(FakeOrganizer(task("Buy milk", tags = listOf("home", "food")), task("Pay rent")))
+        val id = repository.captureSorted("words")
+
+        val saved = repository.observeDump(id).first()!!
+        val (milk, rent) = repository.items(id)
+        assertEquals(listOf("food", "home"), saved.tagsOf(milk).sorted())
+        assertTrue(saved.tagsOf(rent).isEmpty())
+        assertEquals("Buy milk", repository.observeItems(kind = null, query = "foo").first().single().text)
+    }
+
+    @Test
+    fun `only tasks keep a due time and items can be deleted`() = runBlocking {
+        val repository = repository(FakeOrganizer(task("Buy milk", dueAt = 5)))
+        val id = repository.captureSorted("words")
+        val item = repository.items(id).single()
+
+        repository.editItem(item.id, ItemKind.NOTE, "Milk", dueAt = 5)
+        assertNull(repository.items(id).single().dueAt)
+
+        repository.deleteItem(item.id)
+        assertTrue(repository.items(id).isEmpty())
     }
 }

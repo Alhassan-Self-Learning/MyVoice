@@ -46,7 +46,39 @@
     <string name="detail_delete_title">Delete this dump?</string>
     <string name="detail_delete_body">Its text and everything sorted from it will be removed. This cannot be undone.</string>
 
+    <string name="detail_sorting">Sorting…</string>
+    <string name="detail_sort_again">Sort again</string>
+    <string name="detail_sort_with_gemini">Sort with Gemini</string>
+
+    <string name="edit_title">Edit</string>
+    <string name="edit_text">Text</string>
+    <string name="edit_add_time">Add a date and time</string>
+    <string name="edit_remove_time">Remove date and time</string>
+    <string name="edit_delete">Delete this item</string>
+    <string name="action_next">Next</string>
+
+    <string name="ai_no_key">The saved key can\'t be read any more. Enter it again in Settings.</string>
+    <string name="ai_key_rejected">Google did not accept the key.</string>
+    <string name="ai_limit_reached">The key has reached its limit at Google for now. Try again later.</string>
+    <string name="ai_offline">Gemini could not be reached. Check your connection.</string>
+    <string name="ai_blocked">Gemini declined to sort these words.</string>
+    <string name="ai_unavailable">Gemini is not available right now. Try again later.</string>
+    <string name="ai_bad_answer">Gemini\'s answer could not be used. Try again.</string>
+
     <string name="settings_organizer">Sorting</string>
-    <string name="settings_organizer_on_device">On this phone. Nothing you write leaves it.</string>
+    <string name="settings_organizer_on_device">On this phone. Nothing is sent to an AI.</string>
+    <string name="settings_organizer_gemini">Google Gemini. When it can\'t be reached, this phone sorts instead.</string>
+    <string name="settings_ai_switch">Sort with Gemini</string>
+    <string name="settings_ai_intro">Gemini understands mixed Arabic and English, finds dates and adds tags. It needs your own key from Google AI Studio.</string>
+    <string name="settings_ai_privacy">With Gemini on, the text of every dump goes to Google. On Google\'s free tier, Google may use that text to improve its products, and people may read it. Billed keys are not used this way.</string>
+    <string name="settings_ai_get_key">Get a key from Google</string>
+    <string name="settings_ai_key">Gemini API key</string>
+    <string name="settings_ai_save_key">Check and save key</string>
+    <string name="settings_ai_checking">Checking…</string>
+    <string name="settings_ai_key_saved">Key ending in %s. It is stored encrypted on this phone.</string>
+    <string name="settings_ai_key_unchecked">The key is saved, but it could not be checked yet.</string>
+    <string name="settings_ai_key_not_stored">This phone could not store the key safely, so it was not saved.</string>
+    <string name="settings_ai_remove_key">Remove key</string>
+    <string name="settings_ai_last_problem">Last time: %s</string>
     <string name="settings_version">Version</string>
 </resources>

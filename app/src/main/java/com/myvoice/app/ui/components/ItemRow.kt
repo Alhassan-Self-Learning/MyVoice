@@ -1,6 +1,5 @@
 package com.myvoice.app.ui.components
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,26 +21,33 @@ import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.ui.theme.voice
 
-/** One sorted item on the voice line, with its copy button. Tapping a task's mark finishes it. */
+/**
+ * One sorted item on the voice line, with its copy button. Tapping a task's mark finishes it.
+ *
+ * @param onClickLabel says what [onClick] does, for screen readers.
+ */
 @Composable
 fun ItemRow(
     item: ItemEntity,
     onDoneChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     startsLine: Boolean = false,
+    tags: List<String> = emptyList(),
+    onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val done = item.completedAt != null
     LineRow(
         mark = item.lineMark,
-        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
+        modifier = if (onClick != null) modifier.clickable(onClickLabel = onClickLabel, onClick = onClick) else modifier,
         startsLine = startsLine,
         markAction = if (item.kind == ItemKind.TASK) {
             { DoneToggle(done, onDoneChange) }
         } else {
             null
         },
-        trailing = { CopyButton(item.text) },
+        trailing = { CopyButton(item.copyText { fullDueText(context, it) }) },
     ) {
         Text(
             text = item.text,
@@ -56,6 +62,13 @@ fun ItemRow(
             fontWeight = if (due != null) FontWeight.Bold else null,
             color = if (due != null) MaterialTheme.voice.reminder else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (tags.isNotEmpty()) {
+            Text(
+                text = tags.joinToString("  ") { "#$it" },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -82,19 +95,4 @@ private fun DoneToggle(done: Boolean, onDoneChange: (Boolean) -> Unit) {
             .toggleable(value = done, role = Role.Checkbox, onValueChange = onDoneChange)
             .semantics { contentDescription = description },
     )
-}
-
-@Composable
-private fun dueText(dueAt: Long): String {
-    val context = LocalContext.current
-    return if (DateUtils.isToday(dueAt)) {
-        stringResource(R.string.due_today, DateUtils.formatDateTime(context, dueAt, DateUtils.FORMAT_SHOW_TIME))
-    } else {
-        DateUtils.formatDateTime(
-            context,
-            dueAt,
-            DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or
-                DateUtils.FORMAT_ABBREV_ALL,
-        )
-    }
 }

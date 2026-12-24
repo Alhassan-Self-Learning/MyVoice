@@ -11,10 +11,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val repository = (application as MyVoiceApplication).container.dumpRepository
+        val container = (application as MyVoiceApplication).container
         setContent {
             MyVoiceTheme {
-                MyVoiceApp(repository)
+                MyVoiceApp(container)
             }
         }
     }

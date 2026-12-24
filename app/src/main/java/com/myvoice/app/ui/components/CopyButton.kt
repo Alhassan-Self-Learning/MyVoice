@@ -74,7 +74,8 @@ fun rememberCopyAction(): (String) -> Unit {
 /** Copies a whole sorted dump as one plain text. */
 @Composable
 fun rememberCopyAllAction(dump: DumpWithItems): () -> Unit {
+    val context = LocalContext.current
     val copy = rememberCopyAction()
     val names = ItemKind.entries.associateWith { stringResource(it.label) }
-    return { copy(dump.toShareText { names.getValue(it) }) }
+    return { copy(dump.toShareText(dueName = { fullDueText(context, it) }) { names.getValue(it) }) }
 }

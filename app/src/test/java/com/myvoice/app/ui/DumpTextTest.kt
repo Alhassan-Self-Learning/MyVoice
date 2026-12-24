@@ -19,12 +19,13 @@ class DumpTextTest {
         updatedAt = 0,
     )
 
-    private fun item(kind: ItemKind, text: String, position: Int, completedAt: Long? = null) = ItemEntity(
+    private fun item(kind: ItemKind, text: String, position: Int, completedAt: Long? = null, dueAt: Long? = null) = ItemEntity(
         dumpId = 0,
         kind = kind,
         text = text,
         position = position,
         completedAt = completedAt,
+        dueAt = dueAt,
         createdAt = 0,
         updatedAt = 0,
     )
@@ -35,16 +36,16 @@ class DumpTextTest {
             dump,
             listOf(
                 item(ItemKind.NOTE, "Door is green", position = 1),
-                item(ItemKind.TASK, "Pay rent", position = 2, completedAt = 5),
+                item(ItemKind.TASK, "Pay rent", position = 2, completedAt = 5, dueAt = 7),
                 item(ItemKind.TASK, "Buy milk", position = 0),
             ),
-        ).toShareText { it.name }
+        ).toShareText({ "at $it" }) { it.name }
 
-        assertEquals("TASK\n- [ ] Buy milk\n- [x] Pay rent\n\nNOTE\n- Door is green", text)
+        assertEquals("TASK\n- [ ] Buy milk\n- [x] Pay rent (at 7)\n\nNOTE\n- Door is green", text)
     }
 
     @Test
     fun `falls back to the raw words`() {
-        assertEquals("raw words", DumpWithItems(dump, emptyList()).toShareText { it.name })
+        assertEquals("raw words", DumpWithItems(dump, emptyList()).toShareText({ "at $it" }) { it.name })
     }
 }

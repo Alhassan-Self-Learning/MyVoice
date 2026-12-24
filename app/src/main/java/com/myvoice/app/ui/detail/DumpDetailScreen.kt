@@ -2,6 +2,7 @@ package com.myvoice.app.ui.detail
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,17 +37,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myvoice.app.R
 import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.domain.DumpStatus
+import com.myvoice.app.domain.organize.OnDeviceOrganizer
 import com.myvoice.app.ui.components.BackButton
 import com.myvoice.app.ui.components.CopyButton
 import com.myvoice.app.ui.components.ItemRow
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.message
 import com.myvoice.app.ui.components.rememberCopyAllAction
 
 @Composable
 fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
-    val dump by viewModel.dump.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var editedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
@@ -59,10 +63,31 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
                 )
             }
         }
-        dump?.let {
-            DumpContent(it, onDoneChange = viewModel::setDone, modifier = Modifier.weight(1f))
-            CopyAllButton(it)
+        state?.let {
+            DumpContent(
+                state = it,
+                onDoneChange = viewModel::setDone,
+                onEdit = { item -> editedItemId = item },
+                onSort = viewModel::sortWithAi,
+                modifier = Modifier.weight(1f),
+            )
+            CopyAllButton(it.dump)
         }
+    }
+
+    state?.dump?.items?.find { it.id == editedItemId }?.let { item ->
+        ItemEditor(
+            item = item,
+            onSave = { kind, text, dueAt ->
+                viewModel.editItem(item.id, kind, text, dueAt)
+                editedItemId = null
+            },
+            onDelete = {
+                viewModel.deleteItem(item.id)
+                editedItemId = null
+            },
+            onDismiss = { editedItemId = null },
+        )
     }
 
     if (confirmDelete) {
@@ -102,8 +127,15 @@ private fun CopyAllButton(dump: DumpWithItems) {
 }
 
 @Composable
-private fun DumpContent(dump: DumpWithItems, onDoneChange: (Long, Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun DumpContent(
+    state: DumpDetailState,
+    onDoneChange: (Long, Boolean) -> Unit,
+    onEdit: (Long) -> Unit,
+    onSort: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
+    val dump = state.dump
     LazyColumn(modifier) {
         item(key = "time") {
             LineRow(LineMark.START, startsLine = true, firstLine = MaterialTheme.typography.headlineLarge) {
@@ -123,6 +155,13 @@ private fun DumpContent(dump: DumpWithItems, onDoneChange: (Long, Boolean) -> Un
                 )
             }
         }
+        dump.dump.summary?.let { summary ->
+            item(key = "summary") {
+                LineRow(LineMark.NONE, trailing = { CopyButton(summary) }) {
+                    Text(summary, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
         if (dump.dump.status == DumpStatus.FAILED) {
             item(key = "failed") {
                 LineRow(LineMark.NONE) {
@@ -136,7 +175,17 @@ private fun DumpContent(dump: DumpWithItems, onDoneChange: (Long, Boolean) -> Un
             }
         }
         items(dump.items.sortedBy { it.position }, key = { it.id }) { item ->
-            ItemRow(item = item, onDoneChange = { onDoneChange(item.id, it) })
+            ItemRow(
+                item = item,
+                onDoneChange = { onDoneChange(item.id, it) },
+                tags = dump.tagsOf(item),
+                onClickLabel = stringResource(R.string.edit_title),
+                // Sorting replaces the items, which would throw an edit in progress away.
+                onClick = if (state.sorting) null else ({ onEdit(item.id) }),
+            )
+        }
+        if (state.sorting || state.canSortWithAi) {
+            item(key = "sorting") { SortingRow(state, onSort) }
         }
         item(key = "transcript") {
             LineRow(LineMark.TALK, trailing = { CopyButton(dump.dump.transcript) }) {
@@ -149,6 +198,33 @@ private fun DumpContent(dump: DumpWithItems, onDoneChange: (Long, Boolean) -> Un
                     Text(dump.dump.transcript, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+        }
+    }
+}
+
+/** Says that sorting is going on, or offers to do it again and says why it went wrong. */
+@Composable
+private fun SortingRow(state: DumpDetailState, onSort: () -> Unit) {
+    LineRow(LineMark.NONE) {
+        if (state.sorting) {
+            Text(
+                stringResource(R.string.detail_sorting),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@LineRow
+        }
+        state.problem?.let {
+            Text(
+                stringResource(it.message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(end = 16.dp),
+            )
+        }
+        val sortedByAi = state.dump.dump.organizedBy !in listOf(null, OnDeviceOrganizer.ID)
+        TextButton(onClick = onSort, contentPadding = PaddingValues(0.dp)) {
+            Text(stringResource(if (sortedByAi) R.string.detail_sort_again else R.string.detail_sort_with_gemini))
         }
     }
 }

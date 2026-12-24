@@ -4,6 +4,7 @@ import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
+import androidx.room3.Junction
 import androidx.room3.PrimaryKey
 import androidx.room3.Relation
 import com.myvoice.app.domain.CaptureSource
@@ -75,4 +76,12 @@ data class ItemTagEntity(val itemId: Long, val tag: String)
 data class DumpWithItems(
     @Embedded val dump: DumpEntity,
     @Relation(parentColumns = ["id"], entityColumns = ["dumpId"]) val items: List<ItemEntity>,
-)
+    @Relation(
+        parentColumns = ["id"],
+        entityColumns = ["itemId"],
+        associateBy = Junction(ItemEntity::class, parentColumns = ["dumpId"], entityColumns = ["id"]),
+    )
+    val tags: List<ItemTagEntity> = emptyList(),
+) {
+    fun tagsOf(item: ItemEntity): List<String> = tags.filter { it.itemId == item.id }.map { it.tag }
+}

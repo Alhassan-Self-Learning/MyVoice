@@ -44,7 +44,39 @@
     <string name="detail_delete_title">حذف هذا التفريغ؟</string>
     <string name="detail_delete_body">سيُحذف النص وكل ما رُتّب منه. لا يمكن التراجع عن ذلك.</string>
 
+    <string name="detail_sorting">جارٍ الترتيب…</string>
+    <string name="detail_sort_again">رتّب من جديد</string>
+    <string name="detail_sort_with_gemini">رتّب باستخدام Gemini</string>
+
+    <string name="edit_title">تعديل</string>
+    <string name="edit_text">النص</string>
+    <string name="edit_add_time">إضافة تاريخ ووقت</string>
+    <string name="edit_remove_time">إزالة التاريخ والوقت</string>
+    <string name="edit_delete">حذف هذا العنصر</string>
+    <string name="action_next">التالي</string>
+
+    <string name="ai_no_key">لم يعد بالإمكان قراءة المفتاح المحفوظ. أدخله مجددًا في الإعدادات.</string>
+    <string name="ai_key_rejected">لم تقبل Google المفتاح.</string>
+    <string name="ai_limit_reached">بلغ المفتاح حدّه لدى Google حاليًا. حاول لاحقًا.</string>
+    <string name="ai_offline">تعذّر الوصول إلى Gemini. تحقق من اتصالك.</string>
+    <string name="ai_blocked">رفض Gemini ترتيب هذه الكلمات.</string>
+    <string name="ai_unavailable">Gemini غير متاح الآن. حاول لاحقًا.</string>
+    <string name="ai_bad_answer">تعذّر استخدام رد Gemini. حاول مجددًا.</string>
+
     <string name="settings_organizer">الترتيب</string>
-    <string name="settings_organizer_on_device">على هذا الهاتف. لا يغادره أي شيء تكتبه.</string>
+    <string name="settings_organizer_on_device">على هذا الهاتف. لا يُرسَل شيء إلى أي ذكاء اصطناعي.</string>
+    <string name="settings_organizer_gemini">Google Gemini. وعند تعذّر الوصول إليه يتولى هذا الهاتف الترتيب.</string>
+    <string name="settings_ai_switch">الترتيب باستخدام Gemini</string>
+    <string name="settings_ai_intro">يفهم Gemini العربية والإنجليزية معًا، ويستخرج المواعيد ويضيف الوسوم. يحتاج إلى مفتاحك الخاص من Google AI Studio.</string>
+    <string name="settings_ai_privacy">عند تشغيل Gemini يُرسَل نص كل تفريغ إلى Google. في الفئة المجانية قد تستخدم Google هذا النص لتحسين منتجاتها، وقد يقرؤه أشخاص. لا ينطبق ذلك على المفاتيح المدفوعة.</string>
+    <string name="settings_ai_get_key">احصل على مفتاح من Google</string>
+    <string name="settings_ai_key">مفتاح Gemini API</string>
+    <string name="settings_ai_save_key">تحقق من المفتاح واحفظه</string>
+    <string name="settings_ai_checking">جارٍ التحقق…</string>
+    <string name="settings_ai_key_saved">مفتاح ينتهي بـ %s، محفوظ ومشفّر على هذا الهاتف.</string>
+    <string name="settings_ai_key_unchecked">حُفظ المفتاح، لكن تعذّر التحقق منه الآن.</string>
+    <string name="settings_ai_key_not_stored">تعذّر على هذا الهاتف حفظ المفتاح بأمان، فلم يُحفظ.</string>
+    <string name="settings_ai_remove_key">إزالة المفتاح</string>
+    <string name="settings_ai_last_problem">آخر مرة: %s</string>
     <string name="settings_version">الإصدار</string>
 </resources>
