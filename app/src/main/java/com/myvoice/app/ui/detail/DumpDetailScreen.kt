@@ -106,7 +106,7 @@ private fun DumpContent(dump: DumpWithItems, onDoneChange: (Long, Boolean) -> Un
     val context = LocalContext.current
     LazyColumn(modifier) {
         item(key = "time") {
-            LineRow(LineMark.START, startsLine = true) {
+            LineRow(LineMark.START, startsLine = true, firstLine = MaterialTheme.typography.headlineLarge) {
                 Text(
                     text = DateUtils.formatDateTime(context, dump.dump.createdAt, DateUtils.FORMAT_SHOW_TIME),
                     style = MaterialTheme.typography.headlineLarge,

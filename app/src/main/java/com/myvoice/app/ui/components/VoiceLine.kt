@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,7 @@ private fun LineMark.color(): Color = with(MaterialTheme.voice) {
  * Rows placed directly under each other form one unbroken line.
  *
  * @param startsLine true for the first row, so that nothing is drawn above its mark.
+ * @param firstLine the style of the first line of [content], which the mark sits level with.
  * @param markAction fills the 48 dp touch target over the mark, for marks that can be tapped.
  */
 @Composable
@@ -87,6 +89,7 @@ fun LineRow(
     mark: LineMark,
     modifier: Modifier = Modifier,
     startsLine: Boolean = false,
+    firstLine: TextStyle = MaterialTheme.typography.titleMedium,
     markAction: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -94,9 +97,8 @@ fun LineRow(
     val lineColor = MaterialTheme.colorScheme.onSurface
     val markColor = mark.color()
     val tickColor = MaterialTheme.colorScheme.surface
-    // The mark sits level with the first line of text, also at large font sizes.
-    val firstLine = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.lineHeight.toDp() }
-    val center = (TopPadding + firstLine / 2).coerceAtLeast(TouchTarget / 2)
+    val firstLineHeight = with(LocalDensity.current) { firstLine.lineHeight.toDp() }
+    val center = (TopPadding + firstLineHeight / 2).coerceAtLeast(TouchTarget / 2)
 
     Row(
         modifier

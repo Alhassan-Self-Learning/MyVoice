@@ -159,7 +159,7 @@ private fun TodayHeader(onOpenLibrary: () -> Unit, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun DayRow(time: Long, startsLine: Boolean, modifier: Modifier = Modifier) {
-    LineRow(LineMark.NONE, modifier, startsLine = startsLine) {
+    LineRow(LineMark.NONE, modifier, startsLine, firstLine = MaterialTheme.typography.titleLarge) {
         Text(
             text = DateUtils.formatDateTime(
                 LocalContext.current,
@@ -210,7 +210,7 @@ private fun UnsortedRow(dump: DumpWithItems, onOpen: () -> Unit, modifier: Modif
 @Composable
 private fun Message(title: Int, body: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.Bottom) {
-        LineRow(LineMark.TALK, startsLine = true) {
+        LineRow(LineMark.TALK, startsLine = true, firstLine = MaterialTheme.typography.headlineSmall) {
             Text(
                 stringResource(title),
                 style = MaterialTheme.typography.headlineSmall,

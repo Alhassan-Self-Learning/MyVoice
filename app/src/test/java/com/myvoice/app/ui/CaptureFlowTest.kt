@@ -28,7 +28,7 @@ class CaptureFlowTest {
     @Test
     fun `a dump is sorted, copied and found again`() {
         compose.waitUntilExactlyOneExists(hasText("Nothing on your mind yet"), TIMEOUT)
-        compose.onNodeWithContentDescription("New dump").performClick()
+        compose.onNodeWithText("New dump").performClick()
         compose.waitUntilExactlyOneExists(hasSetTextAction(), TIMEOUT)
         compose.onNode(hasSetTextAction()).performTextInput("I need to buy milk. The door is green")
         compose.onNodeWithText("Save").performClick()

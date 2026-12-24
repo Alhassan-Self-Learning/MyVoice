@@ -53,6 +53,7 @@ fun ItemRow(
         Text(
             text = if (due != null) dueText(due) else stringResource(if (done) R.string.item_done else item.kind.itemLabel),
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (due != null) FontWeight.Bold else null,
             color = if (due != null) MaterialTheme.voice.reminder else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

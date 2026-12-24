@@ -15,8 +15,12 @@ val Zain = FontFamily(
     Font(R.font.zain_extrabold, FontWeight.ExtraBold),
 )
 
-private fun zain(size: Int, line: Int, weight: FontWeight) =
-    TextStyle(fontFamily = Zain, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+private fun zain(size: Int, line: Int, weight: FontWeight) = TextStyle(
+    fontFamily = Zain,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+)
 
 // Zain runs small for its size, so these are a step larger than the Material defaults.
 // Line heights leave room for Arabic marks above and below the letters.
