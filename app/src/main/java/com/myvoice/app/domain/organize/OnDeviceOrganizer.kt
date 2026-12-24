@@ -53,8 +53,8 @@ class OnDeviceOrganizer : Organizer {
 
         const val TASK_CUES =
             """i (?:really )?(?:need|have|want) to|i(?:['’]ve)? (?:got to|gotta)|i (?:should|must)|""" +
-                """remind me to|remember to|do(?:n['’]t| not) forget to|to[- ]?do:?|""" +
-                """لازم|يجب أن|يجب ان|ذكرني|ذكّرني|لا تنس(?:ى)?|أحتاج أن|احتاج ان|أحتاج|علي أن|عليّ أن"""
+                """remind me to|remember to|do(?:n['’]t| not) forget to|to[- ]do:|todo:?|""" +
+                """لازم|يجب أن|يجب ان|ذكرني|ذكّرني|لا تنسى?|أحتاج أن|احتاج ان|أحتاج|علي أن|عليّ أن"""
 
         const val IDEA_CUES =
             """i have an idea|(?:new |another )?idea:?|what if|maybe (?:i|we) (?:could|can)|it would be (?:cool|nice|great)|""" +
@@ -68,17 +68,24 @@ class OnDeviceOrganizer : Organizer {
         const val START = """(?<!\p{L})"""
         const val END = """(?!\p{L})"""
 
-        const val JOINER = """(?:(?:and|also|then|so|oh|ثم|وأيضا|وأيضًا)[\s,،]+)*"""
+        // "And" in Arabic is a single letter attached to the next word.
+        const val JOINER = """(?:(?:and|also|then|so|oh|ثم|وأيضا|وأيضًا)[\s,،]+)"""
+        const val ATTACHED_AND = "و"
 
         val OPTIONS = setOf(RegexOption.IGNORE_CASE)
 
-        val TASK_LEAD = Regex("""^$JOINER(?:$TASK_CUES)$END[\s,،:]*""", OPTIONS)
+        val TASK_LEAD = Regex("""^$JOINER*$ATTACHED_AND?(?:$TASK_CUES)$END[\s,،:]*""", OPTIONS)
         val IDEA = Regex("""$START(?:$IDEA_CUES)$END""", OPTIONS)
         val JOURNAL = Regex("""$START(?:$JOURNAL_CUES)$END""", OPTIONS)
 
-        // Speech often arrives without punctuation, so a cue phrase also starts a new item.
+        /** Phrases that start something new even when nothing joins them to the words before. */
+        const val STRONG_CUES =
+            """remind me to|do(?:n['’]t| not) forget to|i have an idea|ذكرني|ذكّرني|لا تنسى?|عندي فكرة|لدي فكرة"""
+
+        // Speech often arrives without punctuation, so some cues also start a new item. The weaker
+        // ones need a joining word, or "the things I need to do" would be cut in half.
         val BEFORE_CUE = Regex(
-            """[\s,،]+(?=(?:(?:and|also|then|so|ثم)[\s,،]+)?(?:$TASK_CUES|i have an idea|عندي فكرة|لدي فكرة)$END)""",
+            """[\s,،]+(?:(?:$JOINER+$ATTACHED_AND?|$ATTACHED_AND)(?=(?:$TASK_CUES|$IDEA_CUES)$END)|(?=(?:$STRONG_CUES)$END))""",
             OPTIONS,
         )
     }

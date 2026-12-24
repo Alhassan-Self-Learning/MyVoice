@@ -5,7 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,7 +28,7 @@ class CaptureFlowTest {
     @Test
     fun `a dump is sorted, copied and found again`() {
         compose.waitUntilExactlyOneExists(hasText("Nothing on your mind yet"), TIMEOUT)
-        compose.onNodeWithText("New dump").performClick()
+        compose.onNodeWithContentDescription("New dump").performClick()
         compose.waitUntilExactlyOneExists(hasSetTextAction(), TIMEOUT)
         compose.onNode(hasSetTextAction()).performTextInput("I need to buy milk. The door is green")
         compose.onNodeWithText("Save").performClick()

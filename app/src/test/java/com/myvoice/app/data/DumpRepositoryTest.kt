@@ -1,5 +1,6 @@
 package com.myvoice.app.data
 
+import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
@@ -25,7 +26,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DumpRepositoryTest {
     private val database = Room
-        .inMemoryDatabaseBuilder<MyVoiceDatabase>(ApplicationProvider.getApplicationContext())
+        .inMemoryDatabaseBuilder<MyVoiceDatabase>(ApplicationProvider.getApplicationContext<Context>())
         .setDriver(AndroidSQLiteDriver())
         .build()
 
