@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_today">اليوم</string>
     <string name="nav_library">المكتبة</string>
     <string name="nav_settings">الإعدادات</string>
 
@@ -20,10 +19,18 @@
     <string name="kind_note">الملاحظات</string>
     <string name="kind_journal">اليوميات</string>
 
+    <string name="item_task">مهمة</string>
+    <string name="item_idea">فكرة</string>
+    <string name="item_note">ملاحظة</string>
+    <string name="item_journal">يوميات</string>
+    <string name="item_done">تم</string>
+    <string name="due_today">اليوم %s</string>
+
     <string name="today_open_tasks">المهام المفتوحة</string>
-    <string name="today_recent">أحدث التفريغات</string>
     <string name="today_empty_title">لا شيء في بالك بعد</string>
     <string name="today_empty_body">اضغط على «تفريغ جديد» وقل كل ما في بالك. يرتّبه MyVoice إلى مهام وأفكار وملاحظات ويوميات.</string>
+    <string name="today_no_tasks_title">لا مهام مفتوحة</string>
+    <string name="today_no_tasks_body">أنجزت كل ما قلت إنك ستفعله.</string>
 
     <string name="library_search">ابحث في كل شيء</string>
     <string name="library_empty">لا يوجد شيء هنا بعد</string>
@@ -32,7 +39,6 @@
     <string name="capture_title">تفريغ جديد</string>
     <string name="capture_hint">ماذا يدور في بالك؟</string>
 
-    <string name="detail_title">التفريغ</string>
     <string name="detail_transcript">ما قلته</string>
     <string name="detail_failed">تعذّر ترتيب هذا التفريغ، لكن كلماتك محفوظة أدناه.</string>
     <string name="detail_delete_title">حذف هذا التفريغ؟</string>

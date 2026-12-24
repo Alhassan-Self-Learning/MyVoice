@@ -41,7 +41,8 @@ class CaptureFlowTest {
 
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
-        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithContentDescription("Library").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Search everything"), TIMEOUT)
         compose.waitUntilExactlyOneExists(hasText("The door is green"), TIMEOUT)
     }
 

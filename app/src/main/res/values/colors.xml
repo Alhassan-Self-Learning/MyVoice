@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same as the surface colour in Color.kt, so the start of the app does not flash. -->
+    <color name="window_background">#EDF3F1</color>
+</resources>

@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">MyVoice</string>
 
-    <string name="nav_today">Today</string>
     <string name="nav_library">Library</string>
     <string name="nav_settings">Settings</string>
 
@@ -22,10 +21,18 @@
     <string name="kind_note">Notes</string>
     <string name="kind_journal">Journal</string>
 
+    <string name="item_task">Task</string>
+    <string name="item_idea">Idea</string>
+    <string name="item_note">Note</string>
+    <string name="item_journal">Journal</string>
+    <string name="item_done">Done</string>
+    <string name="due_today">Today at %s</string>
+
     <string name="today_open_tasks">Open tasks</string>
-    <string name="today_recent">Recent dumps</string>
     <string name="today_empty_title">Nothing on your mind yet</string>
     <string name="today_empty_body">Tap New dump and let it all out. MyVoice sorts it into tasks, ideas, notes and journal entries.</string>
+    <string name="today_no_tasks_title">No open tasks</string>
+    <string name="today_no_tasks_body">Everything you said you would do is done.</string>
 
     <string name="library_search">Search everything</string>
     <string name="library_empty">Nothing here yet</string>
@@ -34,7 +41,6 @@
     <string name="capture_title">New dump</string>
     <string name="capture_hint">What\'s on your mind?</string>
 
-    <string name="detail_title">Dump</string>
     <string name="detail_transcript">What you said</string>
     <string name="detail_failed">This one could not be sorted, but your words are safe below.</string>
     <string name="detail_delete_title">Delete this dump?</string>
