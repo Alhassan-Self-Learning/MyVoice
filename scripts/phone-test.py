@@ -80,7 +80,7 @@ def share(words):
 
 
 def open_app():
-    shell(f"am start -W -n {APP}/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
+    return shell(f"am start -W -n {APP}/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
 
 
 def check(name):
@@ -109,6 +109,9 @@ def main(debug_apk, release_apk):
     open_app()
     wait_for("The door is green")
     check("the release build installs over the debug build and keeps the dumps")
+
+    shell(f"am force-stop {APP}")
+    print("    cold start:", re.search(r"TotalTime: (\d+)", open_app()).group(1), "ms")
 
     share("I need to buy milk in 1 minute")
     wait_for("Buy milk in 1 minute")
