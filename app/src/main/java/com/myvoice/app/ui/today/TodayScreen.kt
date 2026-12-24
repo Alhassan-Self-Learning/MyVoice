@@ -99,7 +99,7 @@ fun TodayScreen(
                 }
             }
         }
-        CaptureBar(stringResource(R.string.action_capture), onCapture)
+        CaptureBar(stringResource(R.string.action_speak), onCapture)
     }
 }
 
@@ -181,12 +181,15 @@ private fun DumpStart(dump: DumpWithItems, startsLine: Boolean, onOpen: () -> Un
         modifier = modifier.clickable(onClick = onOpen),
         startsLine = startsLine,
         trailing = {
-            TextButton(onClick = rememberCopyAllAction(dump)) {
-                Text(
-                    stringResource(R.string.action_copy_all),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            // A recording has no words to copy until it is turned into text.
+            if (dump.dump.transcript.isNotEmpty()) {
+                TextButton(onClick = rememberCopyAllAction(dump)) {
+                    Text(
+                        stringResource(R.string.action_copy_all),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         },
     ) {
@@ -203,9 +206,12 @@ private fun UnsortedRow(dump: DumpWithItems, onOpen: () -> Unit, modifier: Modif
     LineRow(
         mark = LineMark.TALK,
         modifier = modifier.clickable(onClick = onOpen),
-        trailing = { CopyButton(dump.dump.transcript) },
+        trailing = { if (dump.dump.transcript.isNotEmpty()) CopyButton(dump.dump.transcript) },
     ) {
-        Text(dump.dump.transcript, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            dump.dump.transcript.ifEmpty { stringResource(R.string.recording_title) },
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 

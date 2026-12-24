@@ -30,6 +30,8 @@ class DumpRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Sorting runs here, so it goes on when the screen that asked for it is closed. */
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    /** Deletes a voice recording by file name. */
+    private val deleteRecording: (String) -> Unit = {},
 ) {
     private val sortingJobs = HashMap<Long, Deferred<Unit>>()
     private val _sorting = MutableStateFlow<Set<Long>>(emptySet())
@@ -137,7 +139,49 @@ class DumpRepository(
 
     suspend fun deleteItem(itemId: Long) = dao.deleteItem(itemId)
 
-    suspend fun deleteDump(id: Long) = dao.deleteDump(id)
+    suspend fun deleteDump(id: Long) {
+        val audioFile = dao.findDump(id)?.audioFile
+        dao.deleteDump(id)
+        audioFile?.let(deleteRecording)
+    }
+
+    /**
+     * Saves a voice dump while it is being spoken. The first call passes no [id] and creates the dump;
+     * later calls replace its words. Nothing is sorted until [requestOrganize].
+     */
+    suspend fun saveVoice(
+        id: Long?,
+        words: String,
+        source: CaptureSource,
+        languageTag: String?,
+        audioFile: String?,
+        durationMs: Long,
+        startedAt: Long,
+    ): Long {
+        val now = clock()
+        if (id != null) {
+            dao.updateVoice(id, words, languageTag, audioFile, durationMs, now)
+            return id
+        }
+        return dao.insertDump(
+            DumpEntity(
+                transcript = words,
+                source = source,
+                status = DumpStatus.CAPTURED,
+                languageTag = languageTag,
+                audioFile = audioFile,
+                durationMs = durationMs,
+                createdAt = startedAt,
+                updatedAt = now,
+            ),
+        )
+    }
+
+    /** Adds the words of a dump's recording after the words it already has, and sorts it again. */
+    suspend fun addTranscribedWords(id: Long, words: String, audioFile: String) {
+        dao.addTranscribedWords(id, words, audioFile, clock())
+        requestOrganize(id)
+    }
 
     private companion object {
         val LIKE_SPECIAL = Regex("""[\\%_]""")

@@ -8,19 +8,22 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.myvoice.app.MainActivity
 import com.myvoice.app.MyVoiceApplication
@@ -30,6 +33,7 @@ import com.myvoice.app.ui.capture.CaptureViewModel
 import com.myvoice.app.ui.shortcut.SavedScreen
 import com.myvoice.app.ui.theme.MyVoiceTheme
 import com.myvoice.app.ui.theme.voice
+import com.myvoice.app.voice.VoicePhase
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.delay
 
@@ -39,6 +43,8 @@ import kotlinx.coroutines.delay
  * It shows over the lock screen, so it must never show anything caught earlier.
  */
 class ListenActivity : ComponentActivity() {
+    private val container get() = (application as MyVoiceApplication).container
+    private val voice get() = container.voiceCapture
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
 
     /** Counts the captures made in this window, so that each starts with a fresh screen. */
@@ -58,30 +64,36 @@ class ListenActivity : ComponentActivity() {
         savedDumpId = savedInstanceState?.getLong(SAVED_DUMP, 0)?.takeIf { it > 0 }
         begin(intent, isNew = savedInstanceState == null)
 
-        val container = (application as MyVoiceApplication).container
         setContent {
             MyVoiceTheme {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.voice.listening)
-                        .safeDrawingPadding(),
-                ) {
-                    val dumpId = savedDumpId
-                    if (dumpId != null) {
-                        LaunchedEffect(dumpId) {
-                            delay(SAVED_SHOWN_MS)
-                            finish()
+                val state by voice.state.collectAsStateWithLifecycle()
+                val dumpId = savedDumpId
+                val listening = dumpId != null || state.phase != VoicePhase.IDLE
+                Scaffold(
+                    containerColor =
+                        if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
+                ) { padding ->
+                    Box(
+                        Modifier
+                            .padding(padding)
+                            .consumeWindowInsets(padding),
+                    ) {
+                        if (dumpId != null) {
+                            LaunchedEffect(dumpId) {
+                                delay(SAVED_SHOWN_MS)
+                                finish()
+                            }
+                            SavedScreen(onOpen = { unlockThen { open(dumpId) } })
+                        } else if (ready) {
+                            BackHandler(onBack = ::leave)
+                            CaptureScreen(
+                                viewModel = viewModel(key = "capture-$round") {
+                                    CaptureViewModel(container.dumpRepository, voice, source)
+                                },
+                                onBack = ::leave,
+                                onSaved = ::onSaved,
+                            )
                         }
-                        SavedScreen(onOpen = { unlockThen { open(dumpId) } })
-                    } else if (ready) {
-                        CaptureScreen(
-                            viewModel = viewModel(key = "capture-$round") {
-                                CaptureViewModel(container.dumpRepository, container.voiceCapture, source)
-                            },
-                            onBack = ::finish,
-                            onSaved = ::onSaved,
-                        )
                     }
                 }
             }
@@ -107,7 +119,9 @@ class ListenActivity : ComponentActivity() {
         val fromAssistant = intent.action == Intent.ACTION_ASSIST
         source = if (fromAssistant) CaptureSource.ASSISTANT else CaptureSource.WIDGET
         if (isNew && fromAssistant) {
-            (application as MyVoiceApplication).container.assistantShortcut.recordUse()
+            container.assistantShortcut.recordUse()
+            // Holding the button always means "listen", also when the running dump was paused.
+            voice.resume()
         }
         // The question about the microphone can't appear over the lock screen.
         if (checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) {
@@ -117,8 +131,17 @@ class ListenActivity : ComponentActivity() {
         }
     }
 
-    private fun onSaved(dumpId: Long) {
-        if (keyguard.isKeyguardLocked) savedDumpId = dumpId else open(dumpId)
+    /** Leaving while it listens keeps what was said. */
+    private fun leave() {
+        voice.finish()
+        finish()
+    }
+
+    private fun onSaved(dumpId: Long) = when {
+        // Finished from the notification while the owner is doing something else.
+        !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) -> finish()
+        keyguard.isKeyguardLocked -> savedDumpId = dumpId
+        else -> open(dumpId)
     }
 
     private fun open(dumpId: Long) {

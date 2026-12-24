@@ -3,6 +3,24 @@
 
     <!-- Only used to sort dumps with Gemini, once the owner has entered a key. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keeps listening while the screen is off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Typing still works without a microphone. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <!-- Backup is off because dumps are private; export arrives in stage 6. -->
     <application
@@ -71,8 +89,8 @@
         <service
             android:name=".shortcut.ListenTileService"
             android:exported="true"
-            android:icon="@drawable/ic_wave"
-            android:label="@string/shortcut_listen"
+            android:icon="@drawable/ic_voice_mark"
+            android:label="@string/action_speak"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -82,7 +100,7 @@
         <receiver
             android:name=".shortcut.ListenWidget"
             android:exported="false"
-            android:label="@string/shortcut_listen">
+            android:label="@string/action_speak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -90,5 +108,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_listen" />
         </receiver>
+
+        <service
+            android:name=".voice.VoiceService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
     </application>
 </manifest>

@@ -61,8 +61,8 @@ private fun Context.openFirst(vararg pages: Intent) {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 fun Context.askToAddTile() = getSystemService(StatusBarManager::class.java).requestAddTileService(
     ComponentName(this, ListenTileService::class.java),
-    getString(R.string.shortcut_listen),
-    Icon.createWithResource(this, R.drawable.ic_wave),
+    getString(R.string.action_speak),
+    Icon.createWithResource(this, R.drawable.ic_voice_mark),
     mainExecutor,
 ) {}
 

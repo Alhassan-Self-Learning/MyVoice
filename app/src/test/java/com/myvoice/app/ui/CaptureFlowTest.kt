@@ -24,7 +24,10 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class CaptureFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val phone = SpeakingPhoneRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -74,7 +77,9 @@ class CaptureFlowTest {
 
     private fun writeDump(words: String) {
         compose.waitUntilExactlyOneExists(hasText("Nothing on your mind yet"), TIMEOUT)
-        compose.onNodeWithText("New dump").performClick()
+        compose.onNodeWithText("Speak").performClick()
+        compose.waitUntilExactlyOneExists(hasContentDescription("Type instead"), TIMEOUT)
+        compose.onNodeWithContentDescription("Type instead").performClick()
         compose.waitUntilExactlyOneExists(hasSetTextAction(), TIMEOUT)
         compose.onNode(hasSetTextAction()).performTextInput(words)
         compose.onNodeWithText("Save").performClick()

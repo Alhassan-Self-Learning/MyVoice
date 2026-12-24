@@ -3,7 +3,7 @@
     <shortcut
         android:icon="@drawable/ic_shortcut_listen"
         android:shortcutId="listen"
-        android:shortcutShortLabel="@string/shortcut_listen">
+        android:shortcutShortLabel="@string/action_speak">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.myvoice.app.shortcut.ListenActivity"

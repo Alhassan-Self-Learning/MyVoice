@@ -3,7 +3,13 @@
     <string name="nav_library">المكتبة</string>
     <string name="nav_settings">الإعدادات</string>
 
-    <string name="action_capture">تفريغ جديد</string>
+    <string name="action_speak">تكلّم</string>
+    <string name="action_type">اكتب بدلًا من ذلك</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">متابعة</string>
+    <string name="action_done">تم</string>
+    <string name="action_discard">تجاهل</string>
+    <string name="action_allow_microphone">السماح بالميكروفون</string>
     <string name="action_back">رجوع</string>
     <string name="action_copy">نسخ</string>
     <string name="action_copy_all">نسخ الكل</string>
@@ -28,7 +34,7 @@
 
     <string name="today_open_tasks">المهام المفتوحة</string>
     <string name="today_empty_title">لا شيء في بالك بعد</string>
-    <string name="today_empty_body">اضغط على «تفريغ جديد» وقل كل ما في بالك. يرتّبه MyVoice إلى مهام وأفكار وملاحظات ويوميات.</string>
+    <string name="today_empty_body">اضغط على «تكلّم» وقل كل ما في بالك. يرتّبه MyVoice إلى مهام وأفكار وملاحظات ويوميات.</string>
     <string name="today_no_tasks_title">لا مهام مفتوحة</string>
     <string name="today_no_tasks_body">أنجزت كل ما قلت إنك ستفعله.</string>
 
@@ -38,6 +44,34 @@
 
     <string name="capture_title">تفريغ جديد</string>
     <string name="capture_hint">ماذا يدور في بالك؟</string>
+
+    <string name="voice_channel">الاستماع</string>
+    <string name="voice_listening">أستمع إليك</string>
+    <string name="voice_paused">متوقف مؤقتًا</string>
+    <string name="voice_saving">جارٍ الحفظ</string>
+    <string name="voice_hint">قل كل ما يدور في بالك</string>
+    <string name="voice_recording_only">لا يمكن عرض الكلمات الآن، لذلك يُسجَّل صوتك. يمكنك تحويله إلى نص لاحقًا.</string>
+    <string name="voice_microphone_busy">يستخدم تطبيق آخر الميكروفون. اضغط على «متابعة» للمحاولة مجددًا.</string>
+    <string name="voice_long_silence">توقف مؤقتًا بعد فترة من الصمت. كل ما قلته محفوظ.</string>
+    <string name="voice_discard_title">تجاهل هذا التفريغ؟</string>
+    <string name="voice_discard_body">سيُحذف ما قلته الآن. لا يمكن التراجع عن ذلك.</string>
+    <string name="microphone_denied">يحتاج MyVoice إلى الميكروفون ليسمعك. ما زال بإمكانك الكتابة.</string>
+
+    <string name="recording_title">التسجيل</string>
+    <string name="recording_play">تشغيل التسجيل</string>
+    <string name="recording_stop">إيقاف التشغيل</string>
+    <string name="recording_transcribe">تحويل إلى نص</string>
+    <string name="recording_transcribing">جارٍ التحويل إلى نص، %d%%</string>
+    <string name="recording_failed">لم ينجح ذلك. تحقق من الاتصال أو اللغة وحاول مجددًا. التسجيل محفوظ.</string>
+    <string name="recording_unsupported">يتطلب تحويل التسجيلات إلى نص Android 13 أو أحدث.</string>
+
+    <string name="settings_speech">الكلام</string>
+    <string name="settings_speech_language">اللغة التي أتكلمها</string>
+    <string name="settings_speech_offline">بدون اتصال</string>
+    <string name="settings_speech_ready">جاهزة</string>
+    <string name="settings_speech_download">تنزيل</string>
+    <string name="settings_speech_downloading">جارٍ التنزيل</string>
+    <string name="settings_speech_unsupported">يُسجَّل صوتك بدلًا من ذلك</string>
 
     <string name="detail_transcript">ما قلته</string>
     <string name="detail_failed">تعذّر ترتيب هذا التفريغ، لكن كلماتك محفوظة أدناه.</string>
@@ -80,7 +114,6 @@
     <string name="settings_ai_last_problem">آخر مرة: %s</string>
     <string name="settings_version">الإصدار</string>
 
-    <string name="shortcut_listen">تكلّم</string>
     <string name="widget_description">يبدأ الاستماع بضغطة واحدة.</string>
 
     <string name="saved_title">تم الحفظ</string>

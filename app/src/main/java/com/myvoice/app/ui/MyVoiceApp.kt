@@ -1,11 +1,16 @@
 package com.myvoice.app.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -31,13 +36,21 @@ import com.myvoice.app.ui.settings.SettingsViewModel
 import com.myvoice.app.ui.shortcut.ShortcutPromptRow
 import com.myvoice.app.ui.shortcut.ShortcutScreen
 import com.myvoice.app.ui.shortcut.ShortcutSetting
+import com.myvoice.app.ui.theme.voice
 import com.myvoice.app.ui.today.TodayScreen
 import com.myvoice.app.ui.today.TodayViewModel
+import com.myvoice.app.voice.VoicePhase
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown: () -> Unit = {}) {
     val repository = container.dumpRepository
+    val voice = container.voiceCapture
     val backStack = rememberNavBackStack(Today)
+    val phaseNow = remember(voice) { voice.state.value.phase }
+    val voicePhase by remember(voice) { voice.state.map { it.phase }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(phaseNow)
 
     LaunchedEffect(requestedDump) {
         if (requestedDump != null) {
@@ -47,10 +60,28 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
         }
     }
 
-    Scaffold { padding ->
+    fun goBack() {
+        // Leaving while it listens keeps what was said.
+        if (backStack.lastOrNull() == Capture) voice.finish()
+        backStack.goBack()
+    }
+
+    // The app was closed and opened again while the service kept listening.
+    LaunchedEffect(Unit) {
+        if (voice.isActive && backStack.lastOrNull() != Capture) backStack.add(Capture)
+    }
+
+    // The listening colour also fills the space behind the status and navigation bars.
+    val listening = voicePhase != VoicePhase.IDLE && backStack.lastOrNull() == Capture
+    val background by animateColorAsState(
+        if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
+        label = "background",
+    )
+
+    Scaffold(containerColor = background) { padding ->
         NavDisplay(
             backStack = backStack,
-            onBack = { backStack.goBack() },
+            onBack = ::goBack,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
@@ -72,26 +103,26 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
                 entry<Library> {
                     LibraryScreen(
                         viewModel = viewModel { LibraryViewModel(repository) },
-                        onBack = { backStack.goBack() },
+                        onBack = ::goBack,
                         onOpenDump = { backStack.add(DumpDetail(it)) },
                     )
                 }
                 entry<Settings> {
                     SettingsScreen(
                         viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
-                        onBack = { backStack.goBack() },
+                        onBack = ::goBack,
                         shortcutSection = {
                             ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
                         },
                     )
                 }
                 entry<Shortcut> {
-                    ShortcutScreen(container.assistantShortcut, onBack = { backStack.goBack() })
+                    ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
                 }
                 entry<Capture> {
                     CaptureScreen(
-                        viewModel = viewModel { CaptureViewModel(repository) },
-                        onBack = { backStack.goBack() },
+                        viewModel = viewModel { CaptureViewModel(repository, voice) },
+                        onBack = ::goBack,
                         onSaved = { dumpId ->
                             backStack.goBack()
                             backStack.add(DumpDetail(dumpId))
@@ -103,7 +134,7 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
                         viewModel = viewModel {
                             DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
                         },
-                        onBack = { backStack.goBack() },
+                        onBack = ::goBack,
                     )
                 }
             },
