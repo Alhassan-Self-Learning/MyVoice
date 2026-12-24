@@ -79,4 +79,48 @@
     <string name="settings_ai_remove_key">إزالة المفتاح</string>
     <string name="settings_ai_last_problem">آخر مرة: %s</string>
     <string name="settings_version">الإصدار</string>
+
+    <string name="shortcut_listen">تكلّم</string>
+    <string name="widget_description">يبدأ الاستماع بضغطة واحدة.</string>
+
+    <string name="saved_title">تم الحفظ</string>
+    <string name="saved_body">كلماتك محفوظة. افتح قفل الهاتف لتراها.</string>
+    <string name="saved_open">افتح القفل واعرضه</string>
+
+    <string name="shortcut_prompt_set_up">اضغط مطولًا على زر التشغيل لتتكلّم، حتى والهاتف مقفل.</string>
+    <string name="shortcut_prompt_lost">لم يعد زر التشغيل يفتح MyVoice. تعيد بعض الهواتف ضبط ذلك بعد التحديث.</string>
+    <string name="shortcut_prompt_open">إعداد الزر</string>
+    <string name="shortcut_prompt_hide">ليس الآن</string>
+
+    <string name="settings_shortcut">زر التشغيل</string>
+    <string name="settings_shortcut_off">لم يُعدّ بعد. اختر كيف تبدأ الكلام.</string>
+    <string name="settings_shortcut_on">MyVoice هو مساعد الهاتف. اضغط مطولًا على زر التشغيل لتتكلّم.</string>
+
+    <string name="shortcut_title">زر التشغيل</string>
+    <string name="shortcut_intro">اضغط مطولًا على زر التشغيل فيفتح MyVoice وهو يستمع، حتى والهاتف مقفل. الهاتف هو من يحدد مدة الضغط، وهي عادةً نحو نصف ثانية.</string>
+    <string name="shortcut_assistant_title">اجعل MyVoice مساعد الهاتف</string>
+    <string name="shortcut_assistant_body">في الصفحة التي ستُفتح، اضغط على تطبيق المساعد الرقمي واختر MyVoice. سيحل محل Gemini أو مساعد Google. إن بدت الصفحة مختلفة، فابحث في إعدادات الهاتف عن «المساعد».</string>
+    <string name="shortcut_assistant_done">MyVoice هو مساعد الهاتف.</string>
+    <string name="shortcut_assistant_open">افتح إعدادات المساعد</string>
+    <string name="shortcut_button_title">خصّص له زر التشغيل</string>
+    <string name="shortcut_button_xiaomi">من الإعدادات، افتح الإعدادات الإضافية ثم اختصارات الإيماءات ثم تشغيل المساعد الرقمي (Launch digital assistant)، وفعّل الضغط على زر التشغيل لمدة 0.5 ثانية. تضعه بعض الإصدارات ضمن إمكانية الوصول ثم عام. ولإيقاف تشغيل الهاتف لاحقًا، اضغط مطولًا على زر التشغيل وزر رفع الصوت معًا.</string>
+    <string name="shortcut_button_samsung">من الإعدادات، افتح الميزات المتقدمة ثم الزر الجانبي ثم الضغط المطوّل، واختر المساعد الرقمي. ولإيقاف تشغيل الهاتف لاحقًا، اسحب مرتين من أعلى الشاشة إلى الأسفل واضغط على رمز التشغيل.</string>
+    <string name="shortcut_button_other">ابحث في إعدادات الهاتف عن «زر التشغيل» واجعل الضغط المطوّل عليه يفتح المساعد الرقمي. تجده في هواتف Pixel ضمن النظام ثم الإيماءات. ولإيقاف تشغيل الهاتف لاحقًا، اضغط مطولًا على زر التشغيل وزر رفع الصوت معًا.</string>
+    <string name="shortcut_button_open">افتح الإعدادات</string>
+    <string name="shortcut_xiaomi_title">اسمح بظهوره فوق شاشة القفل</string>
+    <string name="shortcut_xiaomi_body">قد تمنع Xiaomi ذلك في البداية. ضمن الأذونات الأخرى، اسمح بالظهور على شاشة القفل (Show on Lock screen) وبفتح نوافذ جديدة أثناء العمل في الخلفية (Open new windows while running in the background).</string>
+    <string name="shortcut_xiaomi_open">افتح الأذونات</string>
+    <string name="shortcut_try_title">جرّبه</string>
+    <string name="shortcut_try_body">اقفل الهاتف، ثم اضغط مطولًا على زر التشغيل حتى يفتح MyVoice.</string>
+    <string name="shortcut_try_done">يعمل. آخر مرة فتح فيها الهاتف MyVoice بصفته المساعد: %s.</string>
+    <string name="shortcut_other_title">طرق سريعة أخرى للكلام</string>
+    <string name="shortcut_other_body">تحتفظ بعض الهواتف بزر التشغيل لمساعدها الخاص. هذه الطرق تبدأ الاستماع أيضًا.</string>
+    <string name="shortcut_tile_title">زر في الإعدادات السريعة</string>
+    <string name="shortcut_tile_body">اسحب من أعلى الشاشة إلى الأسفل واضغط على «تكلّم». إن لم تجده، فعدّل اللوحة واسحبه إليها.</string>
+    <string name="shortcut_tile_add">أضف الزر</string>
+    <string name="shortcut_widget_title">زر على الشاشة الرئيسية</string>
+    <string name="shortcut_widget_body">أداة من MyVoice تبدأ الاستماع بضغطة واحدة. يمكنك إضافتها أيضًا من قائمة أدوات الشاشة الرئيسية.</string>
+    <string name="shortcut_widget_add">أضف الأداة</string>
+    <string name="shortcut_icon_title">أيقونة التطبيق</string>
+    <string name="shortcut_icon_body">اضغط مطولًا على أيقونة MyVoice ثم اختر «تكلّم».</string>
 </resources>

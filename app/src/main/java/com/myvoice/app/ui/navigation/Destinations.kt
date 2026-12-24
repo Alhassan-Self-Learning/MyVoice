@@ -15,6 +15,10 @@ data object Settings : NavKey
 @Serializable
 data object Capture : NavKey
 
+/** How to start speaking with the power button. */
+@Serializable
+data object Shortcut : NavKey
+
 @Serializable
 data class DumpDetail(val dumpId: Long) : NavKey
 

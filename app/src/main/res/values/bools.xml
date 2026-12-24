@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- See AssistantService for why Android 10 and 11 do without it. -->
+    <bool name="assistant_service">false</bool>
+</resources>
