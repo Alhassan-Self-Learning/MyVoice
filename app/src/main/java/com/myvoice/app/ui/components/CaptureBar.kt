@@ -46,13 +46,14 @@ fun CaptureBar(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
             modifier = Modifier
                 .heightIn(min = 76.dp)
                 .drawWithCache {
-                    val path = restingLine(size.width / density, size.height / density)
+                    val dp = density
+                    val path = restingLine(size.width / dp, size.height / dp)
                     val stroke = Stroke(LineWidth.value, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
                     onDrawBehind {
                         withTransform({
                             scale(direction, 1f)
-                            scale(density, density, Offset.Zero)
+                            scale(dp, dp, Offset.Zero)
                         }) { drawPath(path, ink, style = stroke) }
                     }
                 },

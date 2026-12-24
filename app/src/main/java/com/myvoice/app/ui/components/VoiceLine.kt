@@ -108,6 +108,7 @@ fun LineRow(
                 val x = if (rtl) size.width - LineInset.toPx() else LineInset.toPx()
                 val y = center.toPx()
                 val gap = if (path == null) 0f else HalfMark.toPx()
+                val dp = density
                 val markStroke = Stroke(LineWidth.value, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 onDrawBehind {
                     if (!startsLine) {
@@ -118,14 +119,14 @@ fun LineRow(
                     if (tick != null) drawCircle(markColor, 12.5.dp.toPx(), Offset(x, y))
                     withTransform({
                         translate(x, y)
-                        scale(if (rtl) -density else density, density, Offset.Zero)
+                        scale(if (rtl) -dp else dp, dp, Offset.Zero)
                     }) {
                         if (path != null) drawPath(path, markColor, style = markStroke)
                     }
                     // A tick reads the same way in every language, so it is never mirrored.
                     withTransform({
                         translate(x, y)
-                        scale(density, density, Offset.Zero)
+                        scale(dp, dp, Offset.Zero)
                     }) {
                         if (tick != null) drawPath(tick, tickColor, style = markStroke)
                     }
