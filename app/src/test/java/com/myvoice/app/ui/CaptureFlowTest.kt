@@ -27,11 +27,7 @@ class CaptureFlowTest {
 
     @Test
     fun `a dump is sorted, copied and found again`() {
-        compose.waitUntilExactlyOneExists(hasText("Nothing on your mind yet"), TIMEOUT)
-        compose.onNodeWithContentDescription("New dump").performClick()
-        compose.waitUntilExactlyOneExists(hasSetTextAction(), TIMEOUT)
-        compose.onNode(hasSetTextAction()).performTextInput("I need to buy milk. The door is green")
-        compose.onNodeWithText("Save").performClick()
+        writeDump("I need to buy milk. The door is green")
 
         compose.waitUntilExactlyOneExists(hasText("Buy milk"), TIMEOUT)
         compose.onAllNodes(hasContentDescription("Copy")).onFirst().performClick()
@@ -41,8 +37,30 @@ class CaptureFlowTest {
 
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
-        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithContentDescription("Library").performClick()
+        compose.waitUntilExactlyOneExists(hasText("Search everything"), TIMEOUT)
         compose.waitUntilExactlyOneExists(hasText("The door is green"), TIMEOUT)
+    }
+
+    @Test
+    fun `tapping the mark of a task finishes it`() {
+        writeDump("I need to buy milk. The door is green")
+        compose.waitUntilExactlyOneExists(hasText("Buy milk"), TIMEOUT)
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
+        compose.onNodeWithText("Open tasks").performClick()
+        compose.waitUntilDoesNotExist(hasText("The door is green"), TIMEOUT)
+        compose.onNodeWithContentDescription("Mark as done").performClick()
+        compose.waitUntilExactlyOneExists(hasText("No open tasks"), TIMEOUT)
+    }
+
+    private fun writeDump(words: String) {
+        compose.waitUntilExactlyOneExists(hasText("Nothing on your mind yet"), TIMEOUT)
+        compose.onNodeWithText("New dump").performClick()
+        compose.waitUntilExactlyOneExists(hasSetTextAction(), TIMEOUT)
+        compose.onNode(hasSetTextAction()).performTextInput(words)
+        compose.onNodeWithText("Save").performClick()
     }
 
     private companion object {
