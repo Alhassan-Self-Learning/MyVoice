@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import com.myvoice.app.ui.navigation.Today
 import com.myvoice.app.ui.navigation.goBack
 import com.myvoice.app.ui.review.ReviewScreen
 import com.myvoice.app.ui.review.ReviewViewModel
+import com.myvoice.app.ui.sections.LocalSections
 import com.myvoice.app.ui.settings.BackupSection
 import com.myvoice.app.ui.settings.RecordingSpace
 import com.myvoice.app.ui.settings.ReminderSettingsSection
@@ -86,79 +88,83 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
         label = "background",
     )
 
-    Scaffold(containerColor = background) { padding ->
-        NavDisplay(
-            backStack = backStack,
-            onBack = ::goBack,
-            modifier = Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding),
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider {
-                entry<Today> {
-                    TodayScreen(
-                        viewModel = viewModel { TodayViewModel(repository) },
-                        onOpenDump = { backStack.add(DumpDetail(it)) },
-                        onCapture = { backStack.add(Capture) },
-                        onOpenLibrary = { backStack.add(Library) },
-                        onOpenSettings = { backStack.add(Settings) },
-                        onReview = { backStack.add(Review) },
-                        prompt = { ShortcutPromptRow(container.assistantShortcut) { backStack.add(Shortcut) } },
-                    )
-                }
-                entry<Library> {
-                    LibraryScreen(
-                        viewModel = viewModel { LibraryViewModel(repository) },
-                        onBack = ::goBack,
-                        onOpenDump = { backStack.add(DumpDetail(it)) },
-                    )
-                }
-                entry<Settings> {
-                    SettingsScreen(
-                        viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
-                        onBack = ::goBack,
-                        shortcutSection = {
-                            ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
-                        },
-                        moreSections = {
-                            ReminderSettingsSection(container.reminderSettings)
-                            BackupSection(container.backups)
-                            RecordingSpace(container.recordings, repository)
-                        },
-                    )
-                }
-                entry<Review> {
-                    ReviewScreen(
-                        viewModel = viewModel { ReviewViewModel(repository) },
-                        onBack = ::goBack,
-                        onOpenDump = { backStack.add(DumpDetail(it)) },
-                    )
-                }
-                entry<Shortcut> {
-                    ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
-                }
-                entry<Capture> {
-                    CaptureScreen(
-                        viewModel = viewModel { CaptureViewModel(repository, voice) },
-                        onBack = ::goBack,
-                        onSaved = { dumpId ->
-                            backStack.goBack()
-                            backStack.add(DumpDetail(dumpId))
-                        },
-                    )
-                }
-                entry<DumpDetail> { key ->
-                    DumpDetailScreen(
-                        viewModel = viewModel {
-                            DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
-                        },
-                        onBack = ::goBack,
-                    )
-                }
-            },
-        )
+    val sections by remember(repository) { repository.observeSections() }.collectAsStateWithLifecycle(emptyList())
+
+    CompositionLocalProvider(LocalSections provides sections) {
+        Scaffold(containerColor = background) { padding ->
+            NavDisplay(
+                backStack = backStack,
+                onBack = ::goBack,
+                modifier = Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider {
+                    entry<Today> {
+                        TodayScreen(
+                            viewModel = viewModel { TodayViewModel(repository) },
+                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onCapture = { backStack.add(Capture) },
+                            onOpenLibrary = { backStack.add(Library) },
+                            onOpenSettings = { backStack.add(Settings) },
+                            onReview = { backStack.add(Review) },
+                            prompt = { ShortcutPromptRow(container.assistantShortcut) { backStack.add(Shortcut) } },
+                        )
+                    }
+                    entry<Library> {
+                        LibraryScreen(
+                            viewModel = viewModel { LibraryViewModel(repository) },
+                            onBack = ::goBack,
+                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                        )
+                    }
+                    entry<Settings> {
+                        SettingsScreen(
+                            viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
+                            onBack = ::goBack,
+                            shortcutSection = {
+                                ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
+                            },
+                            moreSections = {
+                                ReminderSettingsSection(container.reminderSettings)
+                                BackupSection(container.backups)
+                                RecordingSpace(container.recordings, repository)
+                            },
+                        )
+                    }
+                    entry<Review> {
+                        ReviewScreen(
+                            viewModel = viewModel { ReviewViewModel(repository) },
+                            onBack = ::goBack,
+                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                        )
+                    }
+                    entry<Shortcut> {
+                        ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
+                    }
+                    entry<Capture> {
+                        CaptureScreen(
+                            viewModel = viewModel { CaptureViewModel(repository, voice) },
+                            onBack = ::goBack,
+                            onSaved = { dumpId ->
+                                backStack.goBack()
+                                backStack.add(DumpDetail(dumpId))
+                            },
+                        )
+                    }
+                    entry<DumpDetail> { key ->
+                        DumpDetailScreen(
+                            viewModel = viewModel {
+                                DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
+                            },
+                            onBack = ::goBack,
+                        )
+                    }
+                },
+            )
+        }
     }
 }

@@ -62,8 +62,13 @@ class BackupFileTest {
         )
         val backup = BackupFile(recordings)
 
-        suspend fun save() = ByteArrayOutputStream().also { backup.write(repository.allDumps(), "text", it) }.toByteArray()
-        suspend fun restore(file: ByteArray) = repository.restore(backup.read(ByteArrayInputStream(file)))
+        suspend fun save() = ByteArrayOutputStream().also {
+            val content = BackupContent(repository.allDumps(), repository.allSections())
+            backup.write(content, "text", it)
+        }.toByteArray()
+
+        suspend fun restore(file: ByteArray) =
+            backup.read(ByteArrayInputStream(file)).let { repository.restore(it.dumps, it.sections) }
     }
 
     private suspend fun filledPhone() = Phone("old").apply {
@@ -72,6 +77,8 @@ class BackupFileTest {
         val task = repository.observeDump(dump).first()!!.items.first { it.kind == ItemKind.TASK }
         repository.setDone(task.id, true)
         repository.setPinned(task.id, true)
+        repository.addSection("Empty")
+        repository.setSection(task.id, repository.addSection("Home"))
         recordings.newFile(77).writeBytes(SOUND)
         repository.saveVoice(null, "", CaptureSource.VOICE, "ar", "voice-77.wav", 1_000, startedAt = 77)
     }
@@ -79,16 +86,21 @@ class BackupFileTest {
     /** Everything about the dumps except the database ids. */
     private suspend fun Phone.content() = repository.allDumps().map { saved: DumpWithItems ->
         listOf(saved.dump.copy(id = 0)) +
-            saved.items.sortedBy { it.position }.map { it.copy(id = 0, dumpId = 0) to saved.tagsOf(it).sorted() }
+            saved.items.sortedBy { it.position }.map { item ->
+                val section = repository.allSections().find { it.id == item.sectionId }?.name
+                Triple(item.copy(id = 0, dumpId = 0, sectionId = null), saved.tagsOf(item).sorted(), section)
+            }
     }
 
     @Test
     fun `a new phone gets back everything, and only once`() = runBlocking {
         val old = filledPhone()
-        val new = Phone("new")
+        // One of the sections is here already, under another id.
+        val new = Phone("new").apply { repository.addSection("Home") }
 
         assertEquals(2, new.restore(old.save()))
         assertEquals(old.content(), new.content())
+        assertEquals(listOf("Home", "Empty"), new.repository.allSections().map { it.name })
         assertArrayEquals(SOUND, new.recordings.file("voice-77.wav").readBytes())
 
         assertEquals(0, new.restore(old.save()))

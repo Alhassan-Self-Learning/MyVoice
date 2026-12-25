@@ -86,8 +86,8 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
     state?.dump?.items?.find { it.id == editedItemId }?.let { item ->
         ItemEditor(
             item = item,
-            onSave = { kind, text, dueAt ->
-                viewModel.editItem(item.id, kind, text, dueAt)
+            onSave = { kind, text, dueAt, sectionId ->
+                viewModel.editItem(item.id, kind, text, dueAt, sectionId)
                 editedItemId = null
             },
             onPinnedChange = { viewModel.setPinned(item.id, it) },

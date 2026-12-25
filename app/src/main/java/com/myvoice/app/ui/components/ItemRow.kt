@@ -1,6 +1,6 @@
 package com.myvoice.app.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.selection.toggleable
@@ -15,17 +15,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.myvoice.app.R
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.ui.sections.LocalSections
 import com.myvoice.app.ui.theme.voice
 
 /**
  * One sorted item on the voice line, with its copy button. Tapping a task's mark finishes it.
  *
  * @param action a button under the text.
+ * @param showSection names the section the item is in, for lists that hold more than one.
  * @param onClickLabel says what [onClick] does, for screen readers.
+ * @param onLongClick opens the choice of a section. It works only together with [onClick].
  */
 @Composable
 fun ItemRow(
@@ -34,7 +40,9 @@ fun ItemRow(
     modifier: Modifier = Modifier,
     startsLine: Boolean = false,
     tags: List<String> = emptyList(),
+    showSection: Boolean = true,
     onClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
     action: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null,
 ) {
@@ -42,7 +50,16 @@ fun ItemRow(
     val done = item.completedAt != null
     LineRow(
         mark = item.lineMark,
-        modifier = if (onClick != null) modifier.clickable(onClickLabel = onClickLabel, onClick = onClick) else modifier,
+        modifier = if (onClick == null) {
+            modifier
+        } else {
+            modifier.combinedClickable(
+                onClickLabel = onClickLabel,
+                onLongClickLabel = stringResource(R.string.section_pick).takeIf { onLongClick != null },
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+        },
         startsLine = startsLine,
         markAction = if (item.kind == ItemKind.TASK) {
             { DoneToggle(done, onDoneChange) }
@@ -59,8 +76,17 @@ fun ItemRow(
         )
         val due = item.dueAt.takeIf { !done }
         val about = if (due != null) dueText(due) else stringResource(if (done) R.string.item_done else item.kind.itemLabel)
+        val section = if (showSection) LocalSections.current.find { it.id == item.sectionId } else null
         Text(
-            text = if (item.pinned) stringResource(R.string.item_pinned, about) else about,
+            text = buildAnnotatedString {
+                append(if (item.pinned) stringResource(R.string.item_pinned, about) else about)
+                if (section != null) {
+                    withStyle(SpanStyle(MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal)) {
+                        append(" · ")
+                        append(section.name)
+                    }
+                }
+            },
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (due != null) FontWeight.Bold else null,
             color = if (due != null) MaterialTheme.voice.reminder else MaterialTheme.colorScheme.onSurfaceVariant,

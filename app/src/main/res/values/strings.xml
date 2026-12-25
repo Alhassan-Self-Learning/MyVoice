@@ -105,7 +105,7 @@
     <string name="settings_organizer_gemini">Google Gemini. When it can\'t be reached, this phone sorts instead.</string>
     <string name="settings_ai_switch">Sort with Gemini</string>
     <string name="settings_ai_intro">Gemini understands mixed Arabic and English, finds dates and adds tags. It needs your own key from Google AI Studio.</string>
-    <string name="settings_ai_privacy">With Gemini on, the text of every dump goes to Google. On Google\'s free tier, Google may use that text to improve its products, and people may read it. Billed keys are not used this way.</string>
+    <string name="settings_ai_privacy">With Gemini on, the text of every dump and the names of your sections go to Google. On Google\'s free tier, Google may use that text to improve its products, and people may read it. Billed keys are not used this way.</string>
     <string name="settings_ai_get_key">Get a key from Google</string>
     <string name="settings_ai_key">Gemini API key</string>
     <string name="settings_ai_save_key">Check and save key</string>
@@ -214,4 +214,18 @@
     <string name="settings_backup_failed">That didn\'t work. Nothing on this phone was changed.</string>
     <string name="settings_recordings">Recordings that are already text take up %s.</string>
     <string name="settings_recordings_delete">Delete these recordings</string>
+    <string name="section_new">New section</string>
+    <string name="section_new_body">A tab of your own, such as University or Shopping. Gemini puts what you say in it when it fits. Without Gemini, saying its name does.</string>
+    <string name="section_name">Name</string>
+    <string name="section_taken">You already have this section.</string>
+    <string name="section_edit">Edit section</string>
+    <string name="section_to_front">Move to the front</string>
+    <string name="section_delete">Delete this section</string>
+    <string name="section_delete_title">Delete “%s”?</string>
+    <string name="section_delete_body">Only the section goes away. Everything in it stays under All.</string>
+    <string name="section_pick">Put in a section</string>
+    <string name="section_none">No section</string>
+    <string name="section_label">Section</string>
+    <string name="section_empty_title">Nothing here yet</string>
+    <string name="section_empty_body">Under All, hold anything to put it in “%1$s”. New things come here by themselves when Gemini thinks they fit, or when you say “%1$s”.</string>
 </resources>

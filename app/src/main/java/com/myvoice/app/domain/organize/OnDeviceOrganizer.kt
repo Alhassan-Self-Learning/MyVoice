@@ -11,7 +11,8 @@ class OnDeviceOrganizer : Organizer {
     override val id = ID
 
     override suspend fun organize(request: OrganizeRequest): OrganizedDump {
-        val items = split(request.transcript).map { classify(it, request) }
+        val sections = SectionNames(request.sections)
+        val items = split(request.transcript).map { classify(it, request).copy(section = sections.mentionedIn(it)) }
         return OrganizedDump(title = titleFor(request.transcript), items = items)
     }
 

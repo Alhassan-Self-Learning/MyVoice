@@ -103,7 +103,7 @@
     <string name="settings_organizer_gemini">Google Gemini. وعند تعذّر الوصول إليه يتولى هذا الهاتف الترتيب.</string>
     <string name="settings_ai_switch">الترتيب باستخدام Gemini</string>
     <string name="settings_ai_intro">يفهم Gemini العربية والإنجليزية معًا، ويستخرج المواعيد ويضيف الوسوم. يحتاج إلى مفتاحك الخاص من Google AI Studio.</string>
-    <string name="settings_ai_privacy">عند تشغيل Gemini يُرسَل نص كل تفريغ إلى Google. في الفئة المجانية قد تستخدم Google هذا النص لتحسين منتجاتها، وقد يقرؤه أشخاص. لا ينطبق ذلك على المفاتيح المدفوعة.</string>
+    <string name="settings_ai_privacy">عند تشغيل Gemini يُرسَل نص كل تفريغ وأسماء أقسامك إلى Google. في الفئة المجانية قد تستخدم Google هذا النص لتحسين منتجاتها، وقد يقرؤه أشخاص. لا ينطبق ذلك على المفاتيح المدفوعة.</string>
     <string name="settings_ai_get_key">احصل على مفتاح من Google</string>
     <string name="settings_ai_key">مفتاح Gemini API</string>
     <string name="settings_ai_save_key">تحقق من المفتاح واحفظه</string>
@@ -228,4 +228,18 @@
     <string name="settings_backup_failed">لم ينجح ذلك. لم يتغير شيء على هذا الهاتف.</string>
     <string name="settings_recordings">التسجيلات التي صارت نصًا تشغل %s.</string>
     <string name="settings_recordings_delete">حذف هذه التسجيلات</string>
+    <string name="section_new">قسم جديد</string>
+    <string name="section_new_body">تبويب خاص بك، مثل الجامعة أو المشتريات. يضع فيه Gemini ما تقوله عندما يناسبه. وبدون Gemini يكفي أن تذكر اسمه.</string>
+    <string name="section_name">الاسم</string>
+    <string name="section_taken">لديك هذا القسم بالفعل.</string>
+    <string name="section_edit">تعديل القسم</string>
+    <string name="section_to_front">نقل إلى البداية</string>
+    <string name="section_delete">حذف هذا القسم</string>
+    <string name="section_delete_title">حذف «%s»؟</string>
+    <string name="section_delete_body">يُحذف القسم فقط. كل ما فيه يبقى ضمن «الكل».</string>
+    <string name="section_pick">وضع في قسم</string>
+    <string name="section_none">بلا قسم</string>
+    <string name="section_label">القسم</string>
+    <string name="section_empty_title">لا شيء هنا بعد</string>
+    <string name="section_empty_body">ضمن «الكل»، اضغط مطولًا على أي عنصر لتضعه في «%1$s». ويصل الجديد إلى هنا تلقائيًا عندما يرى Gemini أنه يناسبه، أو عندما تذكر «%1$s».</string>
 </resources>

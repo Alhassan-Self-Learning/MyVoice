@@ -52,7 +52,7 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
             putJsonObject("responseFormat") {
                 putJsonObject("text") {
                     put("mimeType", "APPLICATION_JSON")
-                    put("schema", ANSWER_SCHEMA)
+                    put("schema", answerSchema(request.sections))
                 }
             }
         }
@@ -69,6 +69,9 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
         if (request.kept.isNotEmpty()) {
             put("alreadySaved", buildJsonArray { request.kept.forEach { add(it) } })
         }
+        if (request.sections.isNotEmpty()) {
+            put("sections", buildJsonArray { request.sections.forEach { add(it) } })
+        }
         put("words", request.transcript)
     }.toString()
 
@@ -78,7 +81,7 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
         } catch (_: SerializationException) {
             throw AiException(AiProblem.BAD_ANSWER)
         }
-        val items = answer.items.mapNotNull { it.toOrganizedItem(request.zone) }.distinct()
+        val items = answer.items.mapNotNull { it.toOrganizedItem(request) }.distinct()
         // Nothing at all would look as if the words had been lost.
         if (items.isEmpty() && request.kept.isEmpty()) throw AiException(AiProblem.BAD_ANSWER)
         return OrganizedDump(
@@ -88,18 +91,19 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
         )
     }
 
-    private fun AnswerItem.toOrganizedItem(zone: ZoneId): OrganizedItem? {
+    private fun AnswerItem.toOrganizedItem(request: OrganizeRequest): OrganizedItem? {
         val words = text.trim().ifEmpty { return null }
         val kind = ItemKind.entries.find { it.name.equals(kind, ignoreCase = true) } ?: ItemKind.NOTE
         return OrganizedItem(
             kind = kind,
             text = words,
-            dueAt = due?.takeIf { kind == ItemKind.TASK }?.let { parseDue(it.trim(), zone) },
+            dueAt = due?.takeIf { kind == ItemKind.TASK }?.let { parseDue(it.trim(), request.zone) },
             tags = tags
                 .map { it.trim().removePrefix("#").trim().lowercase(Locale.ROOT) }
                 .filter { it.isNotEmpty() && it.length <= MAX_TAG }
                 .distinct()
                 .take(MAX_TAGS),
+            section = request.sections.find { it.equals(section?.trim(), ignoreCase = true) },
         )
     }
 
@@ -125,6 +129,7 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
         val text: String = "",
         val due: String? = null,
         val tags: List<String> = emptyList(),
+        val section: String? = null,
     )
 
     private companion object {
@@ -164,6 +169,10 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
             - Leave "due" out when the time was already past at "spokenAt".
             - Leave the day and time out of "text" when "due" says the same. For repeating things such as "every Monday", set "due" to the first time and keep the repetition in "text".
 
+            Sections
+            - "sections", when it is there, lists places this person made for their items. Set "section" to one of them, exactly as written, when the item clearly belongs there by its meaning. The names can be in another language than the item.
+            - When none clearly fits, leave "section" out. Never make up a section.
+
             The rest
             - "title": at most 6 words that say what the dump is about, in its main language.
             - "summary": one or two short sentences to the person as "you", in the main language. Leave it out when there are fewer than four items.
@@ -178,7 +187,7 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
         fun JsonObjectBuilder.required(vararg names: String) =
             putJsonArray("required") { names.forEach { add(JsonPrimitive(it)) } }
 
-        val ANSWER_SCHEMA: JsonObject = buildJsonObject {
+        fun answerSchema(sections: List<String>): JsonObject = buildJsonObject {
             put("type", "object")
             putJsonObject("properties") {
                 put("title", type("string"))
@@ -197,6 +206,12 @@ class GeminiOrganizer(private val api: GeminiApi, private val apiKey: () -> Stri
                             putJsonObject("tags") {
                                 put("type", "array")
                                 put("items", type("string"))
+                            }
+                            if (sections.isNotEmpty()) {
+                                putJsonObject("section") {
+                                    put("type", "string")
+                                    putJsonArray("enum") { sections.forEach { add(it) } }
+                                }
                             }
                         }
                         required("kind", "text")

@@ -5,6 +5,7 @@ import com.myvoice.app.data.local.DumpDao
 import com.myvoice.app.data.local.DumpEntity
 import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.data.local.ItemEntity
+import com.myvoice.app.data.local.SectionEntity
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
@@ -96,6 +97,7 @@ class DumpRepository(
                 capturedAt = dump.createdAt,
                 languageTag = dump.languageTag,
                 kept = dao.touchedItems(dumpId).map { it.text },
+                sections = dao.allSections().map { it.name },
             ),
         )
         dao.saveOrganized(dumpId, organized, organized.organizedBy ?: organizer.id, clock())
@@ -134,8 +136,27 @@ class DumpRepository(
     }
 
     /** Only tasks have a due time, so it is dropped for the other kinds. */
-    suspend fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?) =
-        dao.updateItem(itemId, kind, text.trim(), dueAt.takeIf { kind == ItemKind.TASK }, clock())
+    suspend fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?) =
+        dao.updateItem(itemId, kind, text.trim(), dueAt.takeIf { kind == ItemKind.TASK }, sectionId, clock())
+
+    /** Puts an item in a section, or takes it out of its section when [sectionId] is null. */
+    suspend fun setSection(itemId: Long, sectionId: Long?) = dao.setSection(itemId, sectionId, clock())
+
+    fun observeSections(): Flow<List<SectionEntity>> = dao.observeSections()
+
+    fun observeSectionItems(sectionId: Long): Flow<List<ItemEntity>> = dao.observeSectionItems(sectionId)
+
+    /** Returns the id of the new section, or of the one that has this name already. */
+    suspend fun addSection(name: String): Long = dao.addSection(name.trim())
+
+    suspend fun renameSection(id: Long, name: String) = dao.renameSection(id, name.trim())
+
+    suspend fun moveSectionToFront(id: Long) = dao.moveSectionToFront(id)
+
+    /** Deletes only the section. Everything in it stays. */
+    suspend fun deleteSection(id: Long) = dao.deleteSection(id)
+
+    suspend fun allSections(): List<SectionEntity> = dao.allSections()
 
     suspend fun setDue(itemId: Long, dueAt: Long) = dao.setDue(itemId, dueAt, clock())
 
@@ -148,7 +169,7 @@ class DumpRepository(
     suspend fun allDumps(): List<DumpWithItems> = dao.allDumps()
 
     /** Adds the dumps that are not here yet and returns how many there were. */
-    suspend fun restore(dumps: List<DumpWithItems>): Int = dao.restore(dumps)
+    suspend fun restore(dumps: List<DumpWithItems>, sections: List<SectionEntity>): Int = dao.restore(dumps, sections)
 
     /** Deletes the recordings whose words are already in their dump. */
     suspend fun deleteTranscribedRecordings() = dao.transcribedRecordings().forEach {

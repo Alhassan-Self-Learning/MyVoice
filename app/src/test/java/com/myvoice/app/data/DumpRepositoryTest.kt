@@ -126,7 +126,7 @@ class DumpRepositoryTest {
         val id = repository.captureSorted("words")
         val (milk, sara) = repository.items(id)
         repository.setDone(milk.id, true)
-        repository.editItem(sara.id, ItemKind.TASK, " Call Sarah ", dueAt = 5)
+        repository.editItem(sara.id, ItemKind.TASK, " Call Sarah ", dueAt = 5, sectionId = null)
 
         organizer.items = listOf(task("buy milk"), task("Pay the rent"))
         repository.organizeAgain(id, organizer::organize)
@@ -197,10 +197,57 @@ class DumpRepositoryTest {
         val id = repository.captureSorted("words")
         val item = repository.items(id).single()
 
-        repository.editItem(item.id, ItemKind.NOTE, "Milk", dueAt = 5)
+        repository.editItem(item.id, ItemKind.NOTE, "Milk", dueAt = 5, sectionId = null)
         assertNull(repository.items(id).single().dueAt)
 
         repository.deleteItem(item.id)
         assertTrue(repository.items(id).isEmpty())
+    }
+
+    @Test
+    fun `sorting puts items in the owner's sections, and only in those`() = runBlocking {
+        val organizer = FakeOrganizer(task("Exam").copy(section = "university"), task("Milk").copy(section = "Gone"))
+        val repository = repository(organizer)
+        val university = repository.addSection(" University ")
+
+        val id = repository.captureSorted("words")
+
+        assertEquals(listOf("University"), organizer.requests.single().sections)
+        assertEquals(listOf(university, null), repository.items(id).map { it.sectionId })
+        assertEquals("Exam", repository.observeSectionItems(university).first().single().text)
+        assertEquals("Exam", repository.observeItems(kind = null, query = "univ").first().single().text)
+    }
+
+    @Test
+    fun `what the owner put in a section stays there when a dump is sorted again`() = runBlocking {
+        val organizer = FakeOrganizer(task("Exam"), task("Milk"))
+        val repository = repository(organizer)
+        val id = repository.captureSorted("words")
+        val university = repository.addSection("University")
+        repository.setSection(repository.items(id).first().id, university)
+
+        repository.organizeAgain(id, organizer::organize)
+
+        assertEquals(listOf("Exam" to university, "Milk" to null), repository.items(id).map { it.text to it.sectionId })
+    }
+
+    @Test
+    fun `sections have one name each and can be renamed, moved and deleted without losing anything`() = runBlocking {
+        val repository = repository(FakeOrganizer(task("Exam")))
+        val work = repository.addSection("Work")
+        val home = repository.addSection("Home")
+        assertEquals(work, repository.addSection("work"))
+
+        repository.renameSection(home, "Work")
+        assertEquals(listOf("Work", "Home"), repository.allSections().map { it.name })
+        repository.renameSection(home, "البيت")
+        repository.moveSectionToFront(home)
+        assertEquals(listOf("البيت", "Work"), repository.allSections().map { it.name })
+
+        val id = repository.captureSorted("words")
+        repository.setSection(repository.items(id).single().id, home)
+        repository.deleteSection(home)
+        assertEquals("Exam", repository.items(id).single().text)
+        assertNull(repository.items(id).single().sectionId)
     }
 }

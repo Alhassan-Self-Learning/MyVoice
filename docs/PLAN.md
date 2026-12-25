@@ -81,8 +81,9 @@ com.myvoice.app
 - A **dump** is one session: the exact words, where they came from, and how far sorting got (`CAPTURED`, `ORGANIZED`, `FAILED`).
 - An **item** is one sorted piece: `TASK`, `IDEA`, `NOTE` or `JOURNAL`. An event is a task with a due time.
 - **Tags** belong to items.
+- A **section** is a tab the owner made. An item is in one section or none, and always stays under All.
 
-Columns for audio files, language, due times, pins and tags already exist, so stages 3 and 4 should not need a migration. Any later schema change needs a Room migration and a committed schema file in `app/schemas`. Never use destructive migration.
+Any schema change needs a Room migration, a committed schema file in `app/schemas` and a case in `MigrationTest`. Never use destructive migration.
 
 ### Organizing
 
@@ -167,6 +168,16 @@ The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
 - `scripts/phone-test.py` runs in CI on Android 10 and 15 emulators. It installs the release build over the debug build and checks reminders, the key store, backup and the assistant button.
 
 Still to try on a real phone: whether HyperOS and One UI let reminders through while the app is closed.
+
+### After stage 6: the owner's own sections
+
+The owner adds a section with the plus next to the tabs, and renames, moves or deletes it from its tab. Holding an item puts it in one, and so does its editor.
+
+- Gemini gets the names of the sections with each dump and may answer only with one of them. The settings screen says that the names are sent.
+- Without Gemini, `SectionNames` puts an item in the section it mentions by name. It allows for joined Arabic letters and for the loose spelling of speech recognition.
+- An `Organizer` works with names, and `saveOrganized` looks the name up while saving, because the owner may have changed the sections meanwhile.
+- Existing dumps are not sorted again when a section is added. "Sort again" does it for one dump.
+- Screens read the sections from `LocalSections`.
 
 ### Background and battery limits, for stages 3, 5 and 6
 
