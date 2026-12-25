@@ -35,11 +35,8 @@
     <string name="due_today">Today at %s</string>
     <string name="due_tomorrow">Tomorrow at %s</string>
 
-    <string name="today_open_tasks">Open tasks</string>
     <string name="today_empty_title">Nothing on your mind yet</string>
     <string name="today_empty_body">Tap Speak and let it all out. MyVoice sorts it into tasks, ideas, notes and journal entries.</string>
-    <string name="today_no_tasks_title">No open tasks</string>
-    <string name="today_no_tasks_body">Everything you said you would do is done.</string>
 
     <string name="library_search">Search everything</string>
     <string name="library_empty">Nothing here yet</string>
@@ -76,7 +73,6 @@
     <string name="settings_speech_downloading">Downloading</string>
     <string name="settings_speech_unsupported">Your voice is recorded instead</string>
 
-    <string name="detail_transcript">What you said</string>
     <string name="detail_failed">This one could not be sorted, but your words are safe below.</string>
     <string name="detail_delete_title">Delete this dump?</string>
     <string name="detail_delete_body">Its text and everything sorted from it will be removed. This cannot be undone.</string>
@@ -86,10 +82,20 @@
     <string name="detail_sort_with_gemini">Sort with Gemini</string>
 
     <string name="edit_title">Edit</string>
-    <string name="edit_text">Text</string>
     <string name="edit_add_time">Add a date and time</string>
     <string name="edit_remove_time">Remove date and time</string>
     <string name="edit_delete">Delete this item</string>
+    <string name="note_color">Color</string>
+    <string name="note_color_none">No color</string>
+    <string name="note_color_rose">Rose</string>
+    <string name="note_color_yellow">Yellow</string>
+    <string name="note_color_green">Green</string>
+    <string name="note_color_teal">Teal</string>
+    <string name="note_color_blue">Blue</string>
+    <string name="note_color_violet">Violet</string>
+    <string name="note_kind">Kind</string>
+    <string name="edit_delete_title">Delete this item?</string>
+    <string name="edit_delete_body">Only this one is removed. This cannot be undone.</string>
     <string name="action_next">Next</string>
 
     <string name="ai_no_key">The saved key can\'t be read any more. Enter it again in Settings.</string>

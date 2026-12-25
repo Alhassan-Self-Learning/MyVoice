@@ -28,8 +28,9 @@ data object Shortcut : NavKey
 @Serializable
 data object Review : NavKey
 
+/** @property itemId the note to open, when the dump has more than one. */
 @Serializable
-data class DumpDetail(val dumpId: Long) : NavKey
+data class DumpDetail(val dumpId: Long, val itemId: Long? = null) : NavKey
 
 fun MutableList<NavKey>.goBack() {
     if (size > 1) removeAt(lastIndex)

@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.myvoice.app.MainActivity
+import com.myvoice.app.MyVoiceApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +40,10 @@ class VoiceFlowTest {
         compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { phone.recognizer.triggerOnResults(phone.words("I need to buy milk")) }
         compose.waitUntilExactlyOneExists(hasText("Buy milk"), TIMEOUT)
-        compose.waitUntilExactlyOneExists(hasText("I need to buy milk"), TIMEOUT)
+        // The exact words are kept, but not shown next to the note made of them.
+        compose.onNodeWithText("I need to buy milk").assertDoesNotExist()
+        val repository = (compose.activity.application as MyVoiceApplication).container.dumpRepository
+        assertEquals("I need to buy milk", runBlocking { repository.allDumps() }.single().dump.transcript)
         assertFalse(phone.isListening)
     }
 

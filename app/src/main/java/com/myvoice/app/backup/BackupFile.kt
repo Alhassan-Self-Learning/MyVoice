@@ -8,6 +8,7 @@ import com.myvoice.app.data.local.SectionEntity
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.voice.Recordings
 import java.io.File
 import java.io.IOException
@@ -96,7 +97,7 @@ class BackupFile(private val recordings: Recordings) {
             items = saved.items.sortedBy { it.position }.map { item ->
                 with(item) {
                     SavedItem(
-                        kind, text, dueAt, pinned, completedAt, createdAt, updatedAt, saved.tagsOf(item), sectionNames[sectionId],
+                        kind, text, dueAt, pinned, completedAt, createdAt, updatedAt, saved.tagsOf(item), sectionNames[sectionId], color,
                     )
                 }
             },
@@ -108,7 +109,9 @@ class BackupFile(private val recordings: Recordings) {
         val items = saved.items.mapIndexed { index, item ->
             with(item) {
                 val sectionId = sections.find { it.name == section }?.id
-                ItemEntity(index + 1L, 0, kind, text, index, dueAt, pinned, completedAt, createdAt, updatedAt, sectionId)
+                ItemEntity(
+                    index + 1L, 0, kind, text, index, dueAt, pinned, completedAt, createdAt, updatedAt, sectionId, color,
+                )
             }
         }
         return DumpWithItems(
@@ -129,7 +132,11 @@ class BackupFile(private val recordings: Recordings) {
         const val TEXT = "MyVoice.md"
         const val DATA = "myvoice.json"
         const val RECORDINGS = "recordings/"
-        val json = Json { ignoreUnknownKeys = true }
+        val json = Json {
+            ignoreUnknownKeys = true
+            // A colour from a newer version becomes none.
+            coerceInputValues = true
+        }
     }
 }
 
@@ -163,4 +170,5 @@ private data class SavedItem(
     val updatedAt: Long,
     val tags: List<String> = emptyList(),
     val section: String? = null,
+    val color: NoteColor? = null,
 )

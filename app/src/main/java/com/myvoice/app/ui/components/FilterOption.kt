@@ -7,9 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** @param inDialog picks a colour that shows on a dialog, which has the usual one as its background. */
 @Composable
-fun FilterOption(label: String, selected: Boolean, inDialog: Boolean = false, onClick: () -> Unit) {
+fun FilterOption(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,
@@ -19,7 +18,7 @@ fun FilterOption(label: String, selected: Boolean, inDialog: Boolean = false, on
         colors = FilterChipDefaults.filterChipColors(
             containerColor = Color.Transparent,
             labelColor = colors.onSurfaceVariant,
-            selectedContainerColor = if (inDialog) colors.surface else colors.surfaceContainerHigh,
+            selectedContainerColor = colors.surfaceContainerHigh,
             selectedLabelColor = colors.onSurface,
         ),
         border = null,

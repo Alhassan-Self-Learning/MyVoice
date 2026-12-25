@@ -7,6 +7,7 @@ import androidx.room3.Transaction
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.domain.organize.OrganizedDump
 import kotlinx.coroutines.flow.Flow
 
@@ -75,6 +76,22 @@ interface DumpDao {
         }
         updateOrganized(dumpId, organized.title, organized.summary, DumpStatus.ORGANIZED, organizedBy, now)
     }
+
+    /** Makes one note of all the words of a dump that has no items. It counts as touched. */
+    @Transaction
+    suspend fun keepAsNote(dumpId: Long, now: Long) {
+        val dump = findDump(dumpId) ?: return
+        if (dump.transcript.isBlank() || countItems(dumpId) > 0) return
+        insertItem(
+            ItemEntity(
+                dumpId = dumpId, kind = ItemKind.NOTE, text = dump.transcript, position = 0, createdAt = now, updatedAt = now + 1,
+            ),
+        )
+        updateStatus(dumpId, DumpStatus.ORGANIZED, now)
+    }
+
+    @Query("SELECT COUNT(*) FROM items WHERE dumpId = :dumpId")
+    suspend fun countItems(dumpId: Long): Int
 
     @Transaction
     @Query("SELECT * FROM dumps WHERE id = :id")
@@ -150,20 +167,21 @@ interface DumpDao {
     @Query("UPDATE items SET completedAt = :completedAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
     suspend fun setCompleted(id: Long, completedAt: Long?, now: Long)
 
-    @Query(
-        """
-        UPDATE items SET kind = :kind, text = :text, dueAt = :dueAt, sectionId = :sectionId,
-            updatedAt = MAX(:now, createdAt + 1)
-        WHERE id = :id
-        """,
-    )
-    suspend fun updateItem(id: Long, kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?, now: Long)
+    /** The same text again is not a change, so it does not mark the item as touched. */
+    @Query("UPDATE items SET text = :text, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id AND text != :text")
+    suspend fun setText(id: Long, text: String, now: Long)
+
+    @Query("UPDATE items SET kind = :kind, dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
+    suspend fun setKind(id: Long, kind: ItemKind, dueAt: Long?, now: Long)
+
+    @Query("UPDATE items SET color = :color, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
+    suspend fun setColor(id: Long, color: NoteColor?, now: Long)
 
     @Query("UPDATE items SET sectionId = :sectionId, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
     suspend fun setSection(id: Long, sectionId: Long?, now: Long)
 
     @Query("UPDATE items SET dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
-    suspend fun setDue(id: Long, dueAt: Long, now: Long)
+    suspend fun setDue(id: Long, dueAt: Long?, now: Long)
 
     @Query("UPDATE items SET pinned = :pinned, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
     suspend fun setPinned(id: Long, pinned: Boolean, now: Long)

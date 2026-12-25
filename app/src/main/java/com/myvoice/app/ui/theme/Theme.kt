@@ -8,7 +8,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.myvoice.app.domain.NoteColor
 
 private val LocalVoiceColors = staticCompositionLocalOf { LightVoiceColors }
 
@@ -25,6 +27,17 @@ val MaterialTheme.appearance: Appearance
     @Composable
     @ReadOnlyComposable
     get() = LocalAppearance.current
+
+/** What to put behind a note, which is nothing when the owner gave it no colour. */
+val NoteColor?.fill: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = this?.fill(MaterialTheme.appearance.isDark) ?: Color.Unspecified
+
+val NoteColor.swatch: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = swatch(MaterialTheme.appearance.isDark)
 
 private val VoiceShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),

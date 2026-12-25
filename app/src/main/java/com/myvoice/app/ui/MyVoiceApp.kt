@@ -1,6 +1,7 @@
 package com.myvoice.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +32,7 @@ import com.myvoice.app.ui.navigation.Capture
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Library
 import com.myvoice.app.ui.navigation.Look
+import com.myvoice.app.ui.navigation.Motion
 import com.myvoice.app.ui.navigation.Review
 import com.myvoice.app.ui.navigation.Settings
 import com.myvoice.app.ui.navigation.Shortcut
@@ -89,6 +91,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
     val listening = voicePhase != VoicePhase.IDLE && backStack.lastOrNull() == Capture
     val background by animateColorAsState(
         if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
+        tween(Motion.DURATION),
         label = "background",
     )
 
@@ -106,11 +109,14 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
+                transitionSpec = { Motion.open(this) },
+                popTransitionSpec = { Motion.close(this) },
+                predictivePopTransitionSpec = { edge -> Motion.closeByDragging(this, edge) },
                 entryProvider = entryProvider {
                     entry<Today> {
                         TodayScreen(
                             viewModel = viewModel { TodayViewModel(repository) },
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenDump = { dumpId, itemId -> backStack.add(DumpDetail(dumpId, itemId)) },
                             onCapture = { backStack.add(Capture) },
                             onOpenLibrary = { backStack.add(Library) },
                             onOpenSettings = { backStack.add(Settings) },
@@ -122,7 +128,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                         LibraryScreen(
                             viewModel = viewModel { LibraryViewModel(repository) },
                             onBack = ::goBack,
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenItem = { backStack.add(DumpDetail(it.dumpId, it.id)) },
                         )
                     }
                     entry<Settings> {
@@ -153,13 +159,13 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                         ReviewScreen(
                             viewModel = viewModel { ReviewViewModel(repository) },
                             onBack = ::goBack,
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenItem = { backStack.add(DumpDetail(it.dumpId, it.id)) },
                         )
                     }
                     entry<Shortcut> {
                         ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
                     }
-                    entry<Capture> {
+                    entry<Capture>(metadata = Motion.fromBelow) {
                         CaptureScreen(
                             viewModel = viewModel { CaptureViewModel(repository, voice) },
                             onBack = ::goBack,
@@ -175,6 +181,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                                 DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
                             },
                             onBack = ::goBack,
+                            openItemId = key.itemId,
                         )
                     }
                 },

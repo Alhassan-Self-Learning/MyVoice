@@ -10,6 +10,7 @@ import com.myvoice.app.data.local.MyVoiceDatabase
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
 import com.myvoice.app.domain.organize.OrganizeRequest
 import com.myvoice.app.domain.organize.OrganizedDump
@@ -126,7 +127,8 @@ class DumpRepositoryTest {
         val id = repository.captureSorted("words")
         val (milk, sara) = repository.items(id)
         repository.setDone(milk.id, true)
-        repository.editItem(sara.id, ItemKind.TASK, " Call Sarah ", dueAt = 5, sectionId = null)
+        repository.setText(sara.id, " Call Sarah ")
+        repository.setDue(sara.id, 5)
 
         organizer.items = listOf(task("buy milk"), task("Pay the rent"))
         repository.organizeAgain(id, organizer::organize)
@@ -135,6 +137,44 @@ class DumpRepositoryTest {
         assertNotNull(repository.items(id)[0].completedAt)
         assertEquals(5L, repository.items(id)[1].dueAt)
         assertEquals(listOf("Buy milk", "Call Sarah"), organizer.requests.last().kept)
+    }
+
+    @Test
+    fun `opening a note without changing it does not count as an edit`() = runBlocking {
+        val organizer = FakeOrganizer(task("Buy milk"))
+        val repository = repository(organizer)
+        val id = repository.captureSorted("words")
+        val milk = repository.items(id).single()
+
+        repository.setText(milk.id, "Buy milk")
+        repository.setText(milk.id, "  ")
+
+        assertEquals(milk, repository.items(id).single())
+    }
+
+    @Test
+    fun `a color is kept when the dump is sorted again`() = runBlocking {
+        val organizer = FakeOrganizer(task("Buy milk"), task("Call Sara"))
+        val repository = repository(organizer)
+        val id = repository.captureSorted("words")
+        repository.setColor(repository.items(id).first().id, NoteColor.GREEN)
+
+        repository.organizeAgain(id, organizer::organize)
+
+        assertEquals(listOf(NoteColor.GREEN, null), repository.items(id).map { it.color })
+    }
+
+    @Test
+    fun `the words of a dump without items can become its one note`() = runBlocking {
+        val repository = repository(FakeOrganizer(task("Buy milk")))
+        val id = repository.captureSorted("the words")
+        repository.deleteItem(repository.items(id).single().id)
+
+        repeat(2) { repository.keepAsNote(id) }
+
+        val note = repository.items(id).single()
+        assertEquals("the words", note.text)
+        assertEquals(ItemKind.NOTE, note.kind)
     }
 
     @Test
@@ -197,7 +237,7 @@ class DumpRepositoryTest {
         val id = repository.captureSorted("words")
         val item = repository.items(id).single()
 
-        repository.editItem(item.id, ItemKind.NOTE, "Milk", dueAt = 5, sectionId = null)
+        repository.setKind(item.id, ItemKind.NOTE, dueAt = 5)
         assertNull(repository.items(id).single().dueAt)
 
         repository.deleteItem(item.id)

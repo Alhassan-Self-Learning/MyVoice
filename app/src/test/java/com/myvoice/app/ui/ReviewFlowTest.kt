@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -63,7 +64,7 @@ class ReviewFlowTest {
             assertNotNull(runBlocking { repository.observeOpenTasks().first() }.single().dueAt)
 
             compose.onNodeWithContentDescription("Back").performClick()
-            compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
+            compose.waitUntilExactlyOneExists(hasContentDescription("New section"), TIMEOUT)
         }
     }
 
@@ -73,10 +74,9 @@ class ReviewFlowTest {
 
         ActivityScenario.launch<MainActivity>(MainActivity.openDump(app, dump)).use {
             compose.waitUntilExactlyOneExists(hasText("Copy all"), TIMEOUT)
-            compose.onNodeWithText("Note").performClick()
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Pin to the top"))
             compose.onNodeWithText("Pin to the top").performClick()
-            compose.waitUntilExactlyOneExists(hasText("Pinned · Note"), TIMEOUT)
-            compose.onNodeWithText("Cancel").performClick()
+            compose.waitUntilExactlyOneExists(hasText("Unpin"), TIMEOUT)
 
             compose.onNodeWithContentDescription("Share").performClick()
             val chooser = shadowOf(app).nextStartedActivity

@@ -11,7 +11,7 @@ import androidx.sqlite.execSQL
 
 @Database(
     entities = [DumpEntity::class, ItemEntity::class, ItemTagEntity::class, SectionEntity::class],
-    version = 2,
+    version = 3,
 )
 abstract class MyVoiceDatabase : RoomDatabase() {
     abstract fun dumpDao(): DumpDao
@@ -20,7 +20,7 @@ abstract class MyVoiceDatabase : RoomDatabase() {
         fun open(context: Context, name: String = "myvoice.db"): MyVoiceDatabase =
             Room.databaseBuilder<MyVoiceDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
-                .addMigrations(AddSections)
+                .addMigrations(AddSections, AddColors)
                 .build()
     }
 }
@@ -39,4 +39,10 @@ private object AddSections : Migration(1, 2) {
         )
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_items_sectionId` ON `items` (`sectionId`)")
     }
+}
+
+/** Version 3: the colour of a note. */
+private object AddColors : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) =
+        connection.execSQL("ALTER TABLE `items` ADD COLUMN `color` TEXT")
 }

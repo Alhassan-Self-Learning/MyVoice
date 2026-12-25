@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import com.myvoice.app.domain.NoteColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -210,6 +211,28 @@ private fun VoiceColors.tinted(palette: Palette) = if (palette == Palette.PETROL
 
 /** The colours around the microphone are the same in every palette. */
 private val Fixed = setOf(Mango, MangoSoft, Color(0xFFFFF3E0))
+
+/** Where each colour of a note lies on the colour wheel, in degrees. */
+private val NoteColor.hue: Float
+    get() = when (this) {
+        NoteColor.ROSE -> 12f
+        NoteColor.YELLOW -> 100f
+        NoteColor.GREEN -> 148f
+        NoteColor.TEAL -> 200f
+        NoteColor.BLUE -> 258f
+        NoteColor.VIOLET -> 308f
+    }
+
+/** Behind the text of a note. Soft, so that the text and the marks stay as easy to read as without it. */
+internal fun NoteColor.fill(dark: Boolean): Color = if (dark) oklab(0.32f, 0.05f, hue) else oklab(0.935f, 0.04f, hue)
+
+/** Stands for the colour where the owner chooses one. */
+internal fun NoteColor.swatch(dark: Boolean): Color = if (dark) oklab(0.55f, 0.11f, hue) else oklab(0.8f, 0.1f, hue)
+
+private fun oklab(light: Float, strength: Float, hue: Float): Color {
+    val angle = hue * PI.toFloat() / 180
+    return Color(light, strength * cos(angle), strength * sin(angle), colorSpace = ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+}
 
 private fun Palette.tint(color: Color): Color {
     if (color in Fixed) return color

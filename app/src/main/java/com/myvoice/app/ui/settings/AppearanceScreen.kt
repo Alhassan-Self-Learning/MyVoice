@@ -1,7 +1,5 @@
 package com.myvoice.app.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myvoice.app.R
+import com.myvoice.app.ui.components.ColorDot
 import com.myvoice.app.ui.components.FilterOption
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
@@ -127,13 +124,7 @@ private fun Swatch(palette: Palette, selected: Boolean, onClick: () -> Unit) {
             .widthIn(min = 62.dp)
             .padding(vertical = 8.dp),
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .border(if (selected) 3.dp else 1.dp, if (selected) colors.onSurface else colors.outlineVariant, CircleShape)
-                .padding(6.dp)
-                .background(palette.swatch, CircleShape),
-        )
+        ColorDot(palette.swatch, selected)
         Text(
             stringResource(palette.label),
             style = MaterialTheme.typography.bodySmall,

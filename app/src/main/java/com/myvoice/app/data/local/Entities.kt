@@ -11,6 +11,7 @@ import androidx.room3.Relation
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 
 /** One brain dump: the raw words exactly as captured. Times are epoch milliseconds. */
 @Entity(tableName = "dumps", indices = [Index("createdAt")])
@@ -74,6 +75,8 @@ data class ItemEntity(
     val updatedAt: Long,
     /** The owner's own section this is in, if any. */
     val sectionId: Long? = null,
+    /** The colour the owner gave it, if any. */
+    val color: NoteColor? = null,
 )
 
 @Entity(

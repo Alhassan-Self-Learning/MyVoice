@@ -1,6 +1,7 @@
 package com.myvoice.app.ui.today
 
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -71,10 +72,12 @@ import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.rememberCopyAction
 import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.shareText
+import com.myvoice.app.ui.navigation.Motion
 import com.myvoice.app.ui.sections.LocalSections
 import com.myvoice.app.ui.sections.NewSectionDialog
 import com.myvoice.app.ui.sections.SectionEditor
 import com.myvoice.app.ui.sections.SectionPicker
+import com.myvoice.app.ui.theme.fill
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,7 +86,7 @@ import java.time.ZoneId
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
-    onOpenDump: (Long) -> Unit,
+    onOpenDump: (dumpId: Long, itemId: Long?) -> Unit,
     onCapture: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -94,7 +97,6 @@ fun TodayScreen(
     val sections = LocalSections.current
     var tab by rememberSaveable { mutableLongStateOf(ALL) }
     val section = sections.find { it.id == tab }
-    val openTasksOnly = tab == OPEN_TASKS
     var addingSection by rememberSaveable { mutableStateOf(false) }
     var editingSection by rememberSaveable { mutableStateOf(false) }
     var filing by remember { mutableStateOf<ItemEntity?>(null) }
@@ -114,8 +116,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Tab(stringResource(R.string.kind_all), selected = !openTasksOnly && section == null) { tab = ALL }
-                    Tab(stringResource(R.string.today_open_tasks), selected = openTasksOnly) { tab = OPEN_TASKS }
+                    Tab(stringResource(R.string.kind_all), selected = section == null) { tab = ALL }
                     sections.forEach { key(it.id) { Tab(it.name, selected = it == section) { tab = it.id } } }
                     IconButton(onClick = { addingSection = true }) {
                         Icon(
@@ -128,45 +129,41 @@ fun TodayScreen(
                 TextButton(onClick = onReview) { Text(stringResource(R.string.today_review)) }
             }
         }
-        val lines = Modifier.weight(1f)
-        when {
-            state.loading -> Column(lines) {}
-            section != null -> SectionItems(
-                section = section,
-                viewModel = viewModel,
-                onEdit = { editingSection = true },
-                onOpenDump = onOpenDump,
-                onFile = { filing = it },
-                modifier = lines,
-            )
-            state.recentDumps.isEmpty() -> Message(stringResource(R.string.today_empty_title), stringResource(R.string.today_empty_body), lines)
-            openTasksOnly && state.openTasks.isEmpty() ->
-                Message(stringResource(R.string.today_no_tasks_title), stringResource(R.string.today_no_tasks_body), lines)
-            openTasksOnly -> LazyColumn(lines.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-                itemsIndexed(state.openTasks, key = { _, task -> task.id }) { index, task ->
-                    ItemRow(
-                        item = task,
-                        onDoneChange = { viewModel.setDone(task.id, it) },
-                        startsLine = index == 0,
-                        onLongClick = { filing = task },
-                        onClick = { onOpenDump(task.dumpId) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-            // Laid out from the bottom, so the newest dump is always next to the capture bar.
-            else -> LazyColumn(lines.fillMaxSize(), rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
-                state.recentDumps.forEachIndexed { index, dump ->
-                    val older = state.recentDumps.getOrNull(index + 1)
-                    val day = dump.dump.createdAt.toDay()
-                    dumpRows(
-                        dump = dump,
-                        isOldest = older == null,
-                        startsDay = older?.dump?.createdAt?.toDay() != day && day != LocalDate.now(),
-                        onDoneChange = viewModel::setDone,
-                        onFile = { filing = it },
-                        onOpen = { onOpenDump(dump.dump.id) },
-                    )
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = { Motion.switch() },
+            // A new name is not another tab.
+            contentKey = { it?.id },
+            label = "tab",
+            modifier = Modifier.weight(1f),
+        ) { shown ->
+            val lines = Modifier.fillMaxSize()
+            when {
+                state.loading -> Unit
+                shown != null -> SectionItems(
+                    section = shown,
+                    viewModel = viewModel,
+                    onEdit = { editingSection = true },
+                    onOpenDump = onOpenDump,
+                    onFile = { filing = it },
+                    modifier = lines,
+                )
+                state.recentDumps.isEmpty() ->
+                    Message(stringResource(R.string.today_empty_title), stringResource(R.string.today_empty_body), lines)
+                // Laid out from the bottom, so the newest dump is always next to the capture bar.
+                else -> LazyColumn(lines, rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
+                    state.recentDumps.forEachIndexed { index, dump ->
+                        val older = state.recentDumps.getOrNull(index + 1)
+                        val day = dump.dump.createdAt.toDay()
+                        dumpRows(
+                            dump = dump,
+                            isOldest = older == null,
+                            startsDay = older?.dump?.createdAt?.toDay() != day && day != LocalDate.now(),
+                            onDoneChange = viewModel::setDone,
+                            onFile = { filing = it },
+                            onOpen = { onOpenDump(dump.dump.id, it) },
+                        )
+                    }
                 }
             }
         }
@@ -218,9 +215,8 @@ fun TodayScreen(
     }
 }
 
-/** What the tabs that are not a section have instead of its id. */
+/** What the first tab has instead of the id of a section. */
 private const val ALL = 0L
-private const val OPEN_TASKS = -1L
 
 private val TabFade = 24.dp
 
@@ -267,7 +263,7 @@ private fun SectionItems(
     section: SectionEntity,
     viewModel: TodayViewModel,
     onEdit: () -> Unit,
-    onOpenDump: (Long) -> Unit,
+    onOpenDump: (dumpId: Long, itemId: Long?) -> Unit,
     onFile: (ItemEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -300,7 +296,7 @@ private fun SectionItems(
                         startsLine = index == 0,
                         showSection = false,
                         onLongClick = { onFile(item) },
-                        onClick = { onOpenDump(item.dumpId) },
+                        onClick = { onOpenDump(item.dumpId, item.id) },
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -341,11 +337,11 @@ private fun LazyListScope.dumpRows(
     startsDay: Boolean,
     onDoneChange: (Long, Boolean) -> Unit,
     onFile: (ItemEntity) -> Unit,
-    onOpen: () -> Unit,
+    onOpen: (itemId: Long?) -> Unit,
 ) {
     val id = dump.dump.id
     if (dump.items.isEmpty()) {
-        item(key = "words-$id") { UnsortedRow(dump, onOpen, Modifier.animateItem()) }
+        item(key = "words-$id") { UnsortedRow(dump, { onOpen(null) }, Modifier.animateItem()) }
     }
     val last = dump.items.maxByOrNull(ItemEntity::position)
     dump.items.sortedByDescending(ItemEntity::position).forEach { item ->
@@ -355,13 +351,13 @@ private fun LazyListScope.dumpRows(
                 onDoneChange = { onDoneChange(item.id, it) },
                 outline = if (item == last) RowOutline.BOTTOM else RowOutline.MIDDLE,
                 onLongClick = { onFile(item) },
-                onClick = onOpen,
+                onClick = { onOpen(item.id) },
                 modifier = Modifier.animateItem(),
             )
         }
     }
     item(key = "dump-$id") {
-        DumpStart(dump, startsLine = isOldest && !startsDay, onOpen = onOpen, modifier = Modifier.animateItem())
+        DumpStart(dump, startsLine = isOldest && !startsDay, onOpen = { onOpen(null) }, modifier = Modifier.animateItem())
     }
     if (startsDay) {
         item(key = "day-$id") { DayRow(dump.dump.createdAt, startsLine = isOldest, modifier = Modifier.animateItem()) }
@@ -416,6 +412,8 @@ private fun DumpStart(dump: DumpWithItems, startsLine: Boolean, onOpen: () -> Un
         modifier = modifier.clickable(onClick = onOpen),
         startsLine = startsLine,
         outline = RowOutline.TOP,
+        // A dump that is a single note looks like one.
+        fill = dump.items.singleOrNull()?.color.fill,
         trailing = {
             // A recording has no words to copy until it is turned into text.
             if (dump.dump.transcript.isNotEmpty()) {

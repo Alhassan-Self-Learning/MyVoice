@@ -31,7 +31,7 @@ import com.myvoice.app.ui.components.rememberCopyAction
 import com.myvoice.app.ui.components.shareText
 
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenDump: (Long) -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenItem: (ItemEntity) -> Unit) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
     val state = loaded
     Column(Modifier.fillMaxSize()) {
@@ -48,7 +48,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenDump: (Lo
                 ItemRow(
                     item = task,
                     onDoneChange = { viewModel.setDone(task.id, it) },
-                    onClick = { onOpenDump(task.dumpId) },
+                    onClick = { onOpenItem(task) },
                     action = {
                         TextButton(
                             onClick = { viewModel.moveToTomorrow(task) },
@@ -59,7 +59,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenDump: (Lo
                 )
             }
             val thoughts: @Composable (ItemEntity, Modifier) -> Unit = { item, modifier ->
-                ItemRow(item, onDoneChange = {}, onClick = { onOpenDump(item.dumpId) }, modifier = modifier)
+                ItemRow(item, onDoneChange = {}, onClick = { onOpenItem(item) }, modifier = modifier)
             }
             val sections = listOf(
                 Section(R.string.review_due, state.due, tasks),

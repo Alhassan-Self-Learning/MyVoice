@@ -1,0 +1,4 @@
+# Android prepares these ahead of time, so that the first opening of a screen is as smooth as the next ones.
+Lcom/myvoice/app/**;
+HSPLcom/myvoice/app/ui/**->**(**)**
+HSPLcom/myvoice/app/data/**->**(**)**

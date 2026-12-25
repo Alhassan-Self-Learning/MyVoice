@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myvoice.app.R
+import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.ui.components.FilterOption
 import com.myvoice.app.ui.components.ItemRow
@@ -36,7 +37,7 @@ import com.myvoice.app.ui.components.ScreenHeader
 import com.myvoice.app.ui.components.label
 
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenDump: (Long) -> Unit) {
+fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenItem: (ItemEntity) -> Unit) {
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val found by viewModel.items.collectAsStateWithLifecycle()
     // The field keeps its own text so that typing never waits for the search.
@@ -91,7 +92,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenDump: (
                         item = item,
                         onDoneChange = { viewModel.setDone(item.id, it) },
                         startsLine = index == 0,
-                        onClick = { onOpenDump(item.dumpId) },
+                        onClick = { onOpenItem(item) },
                         modifier = Modifier.animateItem(),
                     )
                 }
