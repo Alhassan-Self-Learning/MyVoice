@@ -10,6 +10,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Keeps listening while the screen is off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Reminders at the minute they are due, also after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
 
     <!-- Typing still works without a microphone. -->
     <uses-feature
@@ -22,7 +28,7 @@
         </intent>
     </queries>
 
-    <!-- Backup is off because dumps are private; export arrives in stage 6. -->
+    <!-- Backup is off because dumps are private; the owner saves their own from the settings. -->
     <application
         android:name=".MyVoiceApplication"
         android:allowBackup="false"
@@ -41,6 +47,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Text shared from another app becomes a dump. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
@@ -107,6 +119,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_listen" />
+        </receiver>
+
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
 
         <service

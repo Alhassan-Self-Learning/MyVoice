@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -27,10 +28,16 @@ import com.myvoice.app.ui.library.LibraryViewModel
 import com.myvoice.app.ui.navigation.Capture
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Library
+import com.myvoice.app.ui.navigation.Review
 import com.myvoice.app.ui.navigation.Settings
 import com.myvoice.app.ui.navigation.Shortcut
 import com.myvoice.app.ui.navigation.Today
 import com.myvoice.app.ui.navigation.goBack
+import com.myvoice.app.ui.review.ReviewScreen
+import com.myvoice.app.ui.review.ReviewViewModel
+import com.myvoice.app.ui.settings.BackupSection
+import com.myvoice.app.ui.settings.RecordingSpace
+import com.myvoice.app.ui.settings.ReminderSettingsSection
 import com.myvoice.app.ui.settings.SettingsScreen
 import com.myvoice.app.ui.settings.SettingsViewModel
 import com.myvoice.app.ui.shortcut.ShortcutPromptRow
@@ -43,8 +50,9 @@ import com.myvoice.app.voice.VoicePhase
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+/** @param requested a screen asked for from outside, by a notification for example. */
 @Composable
-fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown: () -> Unit = {}) {
+fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShown: () -> Unit = {}) {
     val repository = container.dumpRepository
     val voice = container.voiceCapture
     val backStack = rememberNavBackStack(Today)
@@ -52,11 +60,11 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
     val voicePhase by remember(voice) { voice.state.map { it.phase }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(phaseNow)
 
-    LaunchedEffect(requestedDump) {
-        if (requestedDump != null) {
+    LaunchedEffect(requested) {
+        if (requested != null) {
             while (backStack.size > 1) backStack.goBack()
-            backStack.add(DumpDetail(requestedDump))
-            onDumpShown()
+            backStack.add(requested)
+            onRequestShown()
         }
     }
 
@@ -97,6 +105,7 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
                         onCapture = { backStack.add(Capture) },
                         onOpenLibrary = { backStack.add(Library) },
                         onOpenSettings = { backStack.add(Settings) },
+                        onReview = { backStack.add(Review) },
                         prompt = { ShortcutPromptRow(container.assistantShortcut) { backStack.add(Shortcut) } },
                     )
                 }
@@ -114,6 +123,18 @@ fun MyVoiceApp(container: AppContainer, requestedDump: Long? = null, onDumpShown
                         shortcutSection = {
                             ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
                         },
+                        moreSections = {
+                            ReminderSettingsSection(container.reminderSettings)
+                            BackupSection(container.backups)
+                            RecordingSpace(container.recordings, repository)
+                        },
+                    )
+                }
+                entry<Review> {
+                    ReviewScreen(
+                        viewModel = viewModel { ReviewViewModel(repository) },
+                        onBack = ::goBack,
+                        onOpenDump = { backStack.add(DumpDetail(it)) },
                     )
                 }
                 entry<Shortcut> {

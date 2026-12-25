@@ -137,6 +137,25 @@ class DumpRepository(
     suspend fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?) =
         dao.updateItem(itemId, kind, text.trim(), dueAt.takeIf { kind == ItemKind.TASK }, clock())
 
+    suspend fun setDue(itemId: Long, dueAt: Long) = dao.setDue(itemId, dueAt, clock())
+
+    suspend fun setPinned(itemId: Long, pinned: Boolean) = dao.setPinned(itemId, pinned, clock())
+
+    fun observeCaughtSince(start: Long): Flow<List<ItemEntity>> = dao.observeCaughtSince(start)
+
+    fun observeDoneSince(start: Long): Flow<Int> = dao.observeDoneSince(start)
+
+    suspend fun allDumps(): List<DumpWithItems> = dao.allDumps()
+
+    /** Adds the dumps that are not here yet and returns how many there were. */
+    suspend fun restore(dumps: List<DumpWithItems>): Int = dao.restore(dumps)
+
+    /** Deletes the recordings whose words are already in their dump. */
+    suspend fun deleteTranscribedRecordings() = dao.transcribedRecordings().forEach {
+        dao.forgetRecording(it.id, it.audioFile)
+        deleteRecording(it.audioFile)
+    }
+
     suspend fun deleteItem(itemId: Long) = dao.deleteItem(itemId)
 
     suspend fun deleteDump(id: Long) {

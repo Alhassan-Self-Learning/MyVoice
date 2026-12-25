@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.domain.organize.OrganizedDump
@@ -117,6 +118,24 @@ interface DumpDao {
     )
     suspend fun updateItem(id: Long, kind: ItemKind, text: String, dueAt: Long?, now: Long)
 
+    @Query("UPDATE items SET dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
+    suspend fun setDue(id: Long, dueAt: Long, now: Long)
+
+    @Query("UPDATE items SET pinned = :pinned, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
+    suspend fun setPinned(id: Long, pinned: Boolean, now: Long)
+
+    /** Everything from the dumps made since [start], in the order it was said. */
+    @Query(
+        """
+        SELECT items.* FROM items JOIN dumps ON dumps.id = items.dumpId
+        WHERE dumps.createdAt >= :start ORDER BY dumps.createdAt, dumps.id, items.position
+        """,
+    )
+    fun observeCaughtSince(start: Long): Flow<List<ItemEntity>>
+
+    @Query("SELECT COUNT(*) FROM items WHERE completedAt >= :start")
+    fun observeDoneSince(start: Long): Flow<Int>
+
     @Query("DELETE FROM items WHERE id = :id")
     suspend fun deleteItem(id: Long)
 
@@ -154,4 +173,30 @@ interface DumpDao {
         """,
     )
     suspend fun addTranscribedWords(id: Long, words: String, audioFile: String, now: Long)
+
+    @Transaction
+    @Query("SELECT * FROM dumps ORDER BY createdAt, id")
+    suspend fun allDumps(): List<DumpWithItems>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM dumps WHERE createdAt = :createdAt AND source = :source)")
+    suspend fun hasDump(createdAt: Long, source: CaptureSource): Boolean
+
+    /** Adds dumps from a backup, all or none. The ones already here stay as they are. Returns how many were new. */
+    @Transaction
+    suspend fun restore(dumps: List<DumpWithItems>): Int = dumps.count { saved ->
+        if (hasDump(saved.dump.createdAt, saved.dump.source)) return@count false
+        val dumpId = insertDump(saved.dump.copy(id = 0))
+        saved.items.forEach { item ->
+            val itemId = insertItem(item.copy(id = 0, dumpId = dumpId))
+            insertTags(saved.tagsOf(item).map { ItemTagEntity(itemId, it) })
+        }
+        true
+    }
+
+    /** The recordings whose words are in their dump. The pattern is the ending in `Recordings`. */
+    @Query("SELECT id, audioFile FROM dumps WHERE audioFile LIKE '%-text.wav'")
+    suspend fun transcribedRecordings(): List<DumpRecording>
+
+    @Query("UPDATE dumps SET audioFile = NULL WHERE id = :id AND audioFile = :audioFile")
+    suspend fun forgetRecording(id: Long, audioFile: String)
 }

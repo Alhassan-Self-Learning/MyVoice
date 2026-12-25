@@ -85,3 +85,5 @@ data class DumpWithItems(
 ) {
     fun tagsOf(item: ItemEntity): List<String> = tags.filter { it.itemId == item.id }.map { it.tag }
 }
+
+data class DumpRecording(val id: Long, val audioFile: String)

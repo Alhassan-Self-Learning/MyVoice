@@ -7,15 +7,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.myvoice.app.R
 import com.myvoice.app.data.local.ItemEntity
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun dueText(dueAt: Long): String {
     val context = LocalContext.current
-    return if (DateUtils.isToday(dueAt)) {
-        stringResource(R.string.due_today, DateUtils.formatDateTime(context, dueAt, DateUtils.FORMAT_SHOW_TIME))
-    } else {
-        fullDueText(context, dueAt)
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val nearDay = when (Instant.ofEpochMilli(dueAt).atZone(zone).toLocalDate()) {
+        today -> R.string.due_today
+        today.plusDays(1) -> R.string.due_tomorrow
+        else -> return fullDueText(context, dueAt)
     }
+    return stringResource(nearDay, DateUtils.formatDateTime(context, dueAt, DateUtils.FORMAT_SHOW_TIME))
 }
 
 /** Always names the day, so that it stays right when it is pasted somewhere and read later. */

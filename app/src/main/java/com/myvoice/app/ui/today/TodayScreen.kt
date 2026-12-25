@@ -5,21 +5,28 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -50,6 +57,7 @@ fun TodayScreen(
     onCapture: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
+    onReview: () -> Unit,
     prompt: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,9 +70,12 @@ fun TodayScreen(
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilterOption(stringResource(R.string.kind_all), selected = !openTasksOnly) { openTasksOnly = false }
                 FilterOption(stringResource(R.string.today_open_tasks), selected = openTasksOnly) { openTasksOnly = true }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onReview) { Text(stringResource(R.string.today_review)) }
             }
         }
         val lines = Modifier.weight(1f)
@@ -85,7 +96,7 @@ fun TodayScreen(
                 }
             }
             // Laid out from the bottom, so the newest dump is always next to the capture bar.
-            else -> LazyColumn(lines.fillMaxSize(), reverseLayout = true) {
+            else -> LazyColumn(lines.fillMaxSize(), rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
                 state.recentDumps.forEachIndexed { index, dump ->
                     val older = state.recentDumps.getOrNull(index + 1)
                     val day = dump.dump.createdAt.toDay()
@@ -102,6 +113,24 @@ fun TodayScreen(
         CaptureBar(stringResource(R.string.action_speak), onCapture)
     }
 }
+
+/** Asks for older dumps shortly before the owner has scrolled to the last one. */
+@Composable
+private fun rememberMoreAtEnd(showMore: () -> Unit): LazyListState {
+    val list = rememberLazyListState()
+    val nearEnd by remember(list) {
+        derivedStateOf {
+            val layout = list.layoutInfo
+            (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - ROWS_AHEAD
+        }
+    }
+    // The number of rows is a key too, because the end can still be in sight after more have come.
+    val rows by remember(list) { derivedStateOf { list.layoutInfo.totalItemsCount } }
+    LaunchedEffect(nearEnd, rows) { if (nearEnd && rows > 0) showMore() }
+    return list
+}
+
+private const val ROWS_AHEAD = 10
 
 /** Adds the rows of one dump from the bottom up, because the list is laid out in reverse. */
 private fun LazyListScope.dumpRows(

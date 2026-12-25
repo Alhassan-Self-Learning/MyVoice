@@ -7,9 +7,15 @@ import com.myvoice.app.ai.AiSettings
 import com.myvoice.app.ai.KeystoreCipher
 import com.myvoice.app.ai.gemini.GeminiApi
 import com.myvoice.app.ai.gemini.GeminiOrganizer
+import com.myvoice.app.backup.BackupFile
+import com.myvoice.app.backup.Backups
 import com.myvoice.app.data.DumpRepository
 import com.myvoice.app.data.local.MyVoiceDatabase
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
+import com.myvoice.app.reminder.ReminderNotifications
+import com.myvoice.app.reminder.ReminderReceiver
+import com.myvoice.app.reminder.ReminderSettings
+import com.myvoice.app.reminder.Reminders
 import com.myvoice.app.shortcut.AssistantShortcut
 import com.myvoice.app.voice.AndroidSpeechEngine
 import com.myvoice.app.voice.RecordingTranscriber
@@ -51,6 +57,16 @@ class AppContainer(context: Context) {
     }
 
     val recordings by lazy { Recordings(File(context.filesDir, "recordings")) }
+
+    val reminderSettings by lazy {
+        ReminderSettings(context.getSharedPreferences("reminders", Context.MODE_PRIVATE))
+    }
+
+    val reminders by lazy {
+        Reminders(dumpRepository, reminderSettings, ReminderReceiver.wakeUp(context), ReminderNotifications(context))
+    }
+
+    val backups by lazy { Backups(context, dumpRepository, BackupFile(recordings), mainScope) }
 
     val speechSettings by lazy { SpeechSettings(context) }
 

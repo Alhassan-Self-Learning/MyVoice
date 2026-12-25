@@ -24,6 +24,7 @@ import com.myvoice.app.ui.theme.voice
 /**
  * One sorted item on the voice line, with its copy button. Tapping a task's mark finishes it.
  *
+ * @param action a button under the text.
  * @param onClickLabel says what [onClick] does, for screen readers.
  */
 @Composable
@@ -34,6 +35,7 @@ fun ItemRow(
     startsLine: Boolean = false,
     tags: List<String> = emptyList(),
     onClickLabel: String? = null,
+    action: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -56,8 +58,9 @@ fun ItemRow(
             color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
         val due = item.dueAt.takeIf { !done }
+        val about = if (due != null) dueText(due) else stringResource(if (done) R.string.item_done else item.kind.itemLabel)
         Text(
-            text = if (due != null) dueText(due) else stringResource(if (done) R.string.item_done else item.kind.itemLabel),
+            text = if (item.pinned) stringResource(R.string.item_pinned, about) else about,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (due != null) FontWeight.Bold else null,
             color = if (due != null) MaterialTheme.voice.reminder else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -69,6 +72,7 @@ fun ItemRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        action()
     }
 }
 

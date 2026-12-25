@@ -26,14 +26,14 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build the APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Build the APKs
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
       - name: Test and lint
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug --continue
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "MyVoice-${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "MyVoice-${{ github.run_number }}.apk"
 
       # Unzipped, so a phone can install it straight from the download.
       - name: Upload the APK
@@ -43,9 +43,48 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Pass the APKs to the emulators
+        uses: actions/upload-artifact@v7
+        with:
+          name: apks
+          path: app/build/outputs/apk/*/*.apk
+          retention-days: 1
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: reports
           path: app/build/reports
+
+  phone:
+    name: Try it on Android ${{ matrix.android }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported version, and the last one the Xiaomi 12 Pro gets.
+          - { android: 10, api: 29 }
+          - { android: 15, api: 35 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apks
+          path: apks
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 scripts/phone-test.py apks/debug/app-debug.apk apks/release/app-release.apk

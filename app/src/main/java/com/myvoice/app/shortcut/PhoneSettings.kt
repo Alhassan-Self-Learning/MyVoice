@@ -45,6 +45,15 @@ fun Context.openXiaomiPermissions() = openFirst(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
 )
 
+/** Where Xiaomi lets an app run again after the phone stopped it, which reminders depend on. */
+fun Context.openXiaomiAutostart() = openFirst(
+    Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+)
+
+fun Context.openAppDetails() =
+    openFirst(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
 /** Opens the first page this phone has. */
 private fun Context.openFirst(vararg pages: Intent) {
     for (page in pages) {

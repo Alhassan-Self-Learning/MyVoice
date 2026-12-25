@@ -22,7 +22,7 @@ This file is the shared reference for every stage. Update it in the same pull re
 | Android versions | Android 10 (API 29) and later | Working choice |
 | App id | `com.myvoice.app` | Working choice, fixed once published to a store |
 | Accounts, sync | None. Data stays on the phone | Working choice |
-| Cloud backup | Off, because dumps are private. Export comes in stage 6 | Working choice |
+| Cloud backup | Off, because dumps are private. The owner saves and restores a backup file from Settings | Working choice |
 
 A working choice was made without asking and is easy to change.
 
@@ -51,11 +51,11 @@ The clearest lesson is that losing a recording is the worst thing such an app ca
 | 3. Voice capture | Live words on screen, pause and resume, long sessions, crash-safe saving, offline, language switch |
 | 4. AI organizing | Gemini, API key screen, dates from phrases like "tomorrow at 5", tags, short summary, sort again, edit items |
 | 5. Power button | Assistant role, start listening from the lock screen, setup guide for Xiaomi and Samsung, Quick Settings tile, one-button widget, icon shortcut |
-| 6. Extras and polish | Reminders for dated tasks, daily review, export and share, performance, release build |
+| 6. Extras and polish | Reminders for dated tasks, times like "tomorrow at 5" without AI, daily review, pins, sharing in and out, backup and restore, release build tried on an emulator |
 
 Left out on purpose, because they conflict with a quick, private, one-person app: accounts, team sharing, meeting recording, always-on wake word (battery cost), and a floating button that needs the Accessibility permission.
 
-Good candidates once stage 6 is done: asking questions about past dumps, and rewriting a dump in a chosen style.
+Good candidates for later: asking questions about past dumps, and rewriting a dump in a chosen style.
 
 ## Architecture
 
@@ -67,6 +67,8 @@ com.myvoice.app
 │   └── organize      Organizer interface and OnDeviceOrganizer
 ├── ai                owner's key and choices, AiFirstOrganizer
 │   └── gemini        Gemini API calls and GeminiOrganizer
+├── reminder          the one alarm, reminders and the daily review
+├── backup            the backup file
 ├── shortcut          power button, tile, widget and the window they open
 ├── voice             listening, recording and speech recognition
 ├── data              DumpRepository, the only way to read or write dumps
@@ -152,7 +154,21 @@ The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
 
 **Not tried on a phone yet:** whether HyperOS gives the power button to an assistant that isn't Google's (no source confirmed it), whether listening starts over the lock screen there, and whether the two Xiaomi permissions are needed. The settings paths come from web pages and may be worded differently. The tile, widget and icon shortcut do not depend on any of this.
 
-### Background and battery limits, for stages 3 and 5
+### Stage 6: extras
+
+- **Reminders.** There is only one alarm, for whatever comes next. `Reminders.check` shows everything that came due since the last check, so a reminder that the phone held back appears when the app next runs. It runs when the alarm rings, when tasks change, and after a restart, an update or a clock change. A time that was already past when it was set (`dueAt <= updatedAt`) never reminds.
+- `USE_EXACT_ALARM` makes reminders punctual without asking. Google Play [allows it only for alarm and calendar apps](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), so a store release may have to switch to `SCHEDULE_EXACT_ALARM`, which the owner must turn on.
+- Reminders hide their words on a locked phone and have buttons for done, one hour later and copy.
+- **Times without AI.** `DuePhrases` finds common English and Arabic phrases, so reminders work without a key or a connection. It gives the same hours to "morning" and the like as the instructions in `GeminiOrganizer`; change both together.
+- **Daily review** is off until the owner turns it on. The screen is always there, from the first screen.
+- **Backup** is a zip with a readable text, `myvoice.json` and the recordings. Restoring adds the dumps that are not there yet and never changes or deletes one. It is not encrypted and never holds the Gemini key. When a column is added, add it to `BackupFile` with a default value.
+- Text shared to MyVoice from another app becomes a dump.
+- The first screen loads 20 dumps and more while scrolling.
+- `scripts/phone-test.py` runs in CI on Android 10 and 15 emulators. It installs the release build over the debug build and checks reminders, the key store, backup and the assistant button.
+
+Still to try on a real phone: whether HyperOS and One UI let reminders through while the app is closed.
+
+### Background and battery limits, for stages 3, 5 and 6
 
 | | Xiaomi (HyperOS) | Samsung (One UI) |
 | --- | --- | --- |
@@ -164,11 +180,11 @@ These come from [third-party help pages](https://adguard.com/kb/adguard-for-andr
 
 ## Building
 
-CI builds, tests and lints every pull request and every push to `main`. Each run has a `MyVoice-<number>.apk` under Artifacts, which needs a GitHub sign-in to download.
+CI builds, tests and lints every pull request and every push to `main`, and tries the release build on emulators. Each run has a `MyVoice-<number>.apk` under Artifacts, which needs a GitHub sign-in to download. It is the release build: about a tenth of the size of the debug build, and faster.
 
 ### Signing
 
-`app/debug.keystore` is a normal Android debug key with the standard public password. It is shared so that each APK installs over the last one without deleting your dumps. It protects nothing, so a store release needs its own private key, kept in GitHub secrets. Moving from the debug key to that one means reinstalling, so export has to exist first.
+`app/debug.keystore` is a normal Android debug key with the standard public password. Release builds use it too. It is shared so that each APK installs over the last one without deleting your dumps. It protects nothing, so a store release needs its own private key, kept in GitHub secrets. Moving from the debug key to that one means reinstalling: save a backup first and restore it after.
 
 ## Rules for every stage
 
