@@ -33,11 +33,8 @@
     <string name="due_today">اليوم %s</string>
     <string name="due_tomorrow">غدًا %s</string>
 
-    <string name="today_open_tasks">المهام المفتوحة</string>
     <string name="today_empty_title">لا شيء في بالك بعد</string>
     <string name="today_empty_body">اضغط على «تكلّم» وقل كل ما في بالك. يرتّبه MyVoice إلى مهام وأفكار وملاحظات ويوميات.</string>
-    <string name="today_no_tasks_title">لا مهام مفتوحة</string>
-    <string name="today_no_tasks_body">أنجزت كل ما قلت إنك ستفعله.</string>
 
     <string name="library_search">ابحث في كل شيء</string>
     <string name="library_empty">لا يوجد شيء هنا بعد</string>

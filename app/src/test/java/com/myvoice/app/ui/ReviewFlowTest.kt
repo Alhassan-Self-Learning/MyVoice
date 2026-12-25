@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -63,7 +64,7 @@ class ReviewFlowTest {
             assertNotNull(runBlocking { repository.observeOpenTasks().first() }.single().dueAt)
 
             compose.onNodeWithContentDescription("Back").performClick()
-            compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
+            compose.waitUntilExactlyOneExists(hasContentDescription("New section"), TIMEOUT)
         }
     }
 

@@ -41,7 +41,7 @@ class CaptureFlowTest {
         assertEquals("Buy milk", clipboard.primaryClip!!.getItemAt(0).text.toString())
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
+        compose.waitUntilExactlyOneExists(hasText("Review"), TIMEOUT)
         compose.onNodeWithContentDescription("Library").performClick()
         compose.waitUntilExactlyOneExists(hasText("Search everything"), TIMEOUT)
         compose.waitUntilExactlyOneExists(hasText("The door is green"), TIMEOUT)
@@ -53,11 +53,9 @@ class CaptureFlowTest {
         compose.waitUntilExactlyOneExists(hasText("Buy milk"), TIMEOUT)
         compose.onNodeWithContentDescription("Back").performClick()
 
-        compose.waitUntilExactlyOneExists(hasText("Open tasks"), TIMEOUT)
-        compose.onNodeWithText("Open tasks").performClick()
-        compose.waitUntilDoesNotExist(hasText("The door is green"), TIMEOUT)
+        compose.waitUntilExactlyOneExists(hasText("Review"), TIMEOUT)
         compose.onNodeWithContentDescription("Mark as done").performClick()
-        compose.waitUntilExactlyOneExists(hasText("No open tasks"), TIMEOUT)
+        compose.waitUntilExactlyOneExists(hasText("Done"), TIMEOUT)
     }
 
     @Test

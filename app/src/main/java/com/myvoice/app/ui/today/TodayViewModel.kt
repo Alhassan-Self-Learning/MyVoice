@@ -9,13 +9,12 @@ import com.myvoice.app.ui.screenState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class TodayState(
     val loading: Boolean = true,
-    val openTasks: List<ItemEntity> = emptyList(),
     val recentDumps: List<DumpWithItems> = emptyList(),
 )
 
@@ -24,9 +23,7 @@ class TodayViewModel(private val repository: DumpRepository) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state = screenState(
-        combine(repository.observeOpenTasks(), shown.flatMapLatest(repository::observeRecentDumps)) { tasks, dumps ->
-            TodayState(loading = false, openTasks = tasks, recentDumps = dumps)
-        },
+        shown.flatMapLatest(repository::observeRecentDumps).map { TodayState(loading = false, recentDumps = it) },
         initial = TodayState(),
     )
 

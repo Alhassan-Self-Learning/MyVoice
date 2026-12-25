@@ -94,7 +94,6 @@ fun TodayScreen(
     val sections = LocalSections.current
     var tab by rememberSaveable { mutableLongStateOf(ALL) }
     val section = sections.find { it.id == tab }
-    val openTasksOnly = tab == OPEN_TASKS
     var addingSection by rememberSaveable { mutableStateOf(false) }
     var editingSection by rememberSaveable { mutableStateOf(false) }
     var filing by remember { mutableStateOf<ItemEntity?>(null) }
@@ -114,8 +113,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Tab(stringResource(R.string.kind_all), selected = !openTasksOnly && section == null) { tab = ALL }
-                    Tab(stringResource(R.string.today_open_tasks), selected = openTasksOnly) { tab = OPEN_TASKS }
+                    Tab(stringResource(R.string.kind_all), selected = section == null) { tab = ALL }
                     sections.forEach { key(it.id) { Tab(it.name, selected = it == section) { tab = it.id } } }
                     IconButton(onClick = { addingSection = true }) {
                         Icon(
@@ -140,20 +138,6 @@ fun TodayScreen(
                 modifier = lines,
             )
             state.recentDumps.isEmpty() -> Message(stringResource(R.string.today_empty_title), stringResource(R.string.today_empty_body), lines)
-            openTasksOnly && state.openTasks.isEmpty() ->
-                Message(stringResource(R.string.today_no_tasks_title), stringResource(R.string.today_no_tasks_body), lines)
-            openTasksOnly -> LazyColumn(lines.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-                itemsIndexed(state.openTasks, key = { _, task -> task.id }) { index, task ->
-                    ItemRow(
-                        item = task,
-                        onDoneChange = { viewModel.setDone(task.id, it) },
-                        startsLine = index == 0,
-                        onLongClick = { filing = task },
-                        onClick = { onOpenDump(task.dumpId) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
             // Laid out from the bottom, so the newest dump is always next to the capture bar.
             else -> LazyColumn(lines.fillMaxSize(), rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
                 state.recentDumps.forEachIndexed { index, dump ->
@@ -218,9 +202,8 @@ fun TodayScreen(
     }
 }
 
-/** What the tabs that are not a section have instead of its id. */
+/** What the first tab has instead of the id of a section. */
 private const val ALL = 0L
-private const val OPEN_TASKS = -1L
 
 private val TabFade = 24.dp
 

@@ -35,11 +35,8 @@
     <string name="due_today">Today at %s</string>
     <string name="due_tomorrow">Tomorrow at %s</string>
 
-    <string name="today_open_tasks">Open tasks</string>
     <string name="today_empty_title">Nothing on your mind yet</string>
     <string name="today_empty_body">Tap Speak and let it all out. MyVoice sorts it into tasks, ideas, notes and journal entries.</string>
-    <string name="today_no_tasks_title">No open tasks</string>
-    <string name="today_no_tasks_body">Everything you said you would do is done.</string>
 
     <string name="library_search">Search everything</string>
     <string name="library_empty">Nothing here yet</string>
