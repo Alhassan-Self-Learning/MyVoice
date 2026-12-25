@@ -80,7 +80,6 @@
     <string name="detail_sort_with_gemini">رتّب باستخدام Gemini</string>
 
     <string name="edit_title">تعديل</string>
-    <string name="edit_text">النص</string>
     <string name="edit_add_time">إضافة تاريخ ووقت</string>
     <string name="edit_remove_time">إزالة التاريخ والوقت</string>
     <string name="edit_delete">حذف هذا العنصر</string>

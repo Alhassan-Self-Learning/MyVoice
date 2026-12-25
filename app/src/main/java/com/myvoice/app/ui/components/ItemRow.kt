@@ -87,15 +87,12 @@ fun ItemRow(
             fontWeight = FontWeight.Normal.takeIf { thin },
         )
         if (field != null) {
-            val label = stringResource(R.string.edit_text)
             BasicTextField(
                 state = field,
                 textStyle = style,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = label },
+                modifier = Modifier.fillMaxWidth(),
             )
         } else {
             Text(item.text, style = style)

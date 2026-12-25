@@ -82,7 +82,6 @@
     <string name="detail_sort_with_gemini">Sort with Gemini</string>
 
     <string name="edit_title">Edit</string>
-    <string name="edit_text">Text</string>
     <string name="edit_add_time">Add a date and time</string>
     <string name="edit_remove_time">Remove date and time</string>
     <string name="edit_delete">Delete this item</string>

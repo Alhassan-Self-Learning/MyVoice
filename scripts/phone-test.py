@@ -151,6 +151,11 @@ def main(debug_apk, release_apk):
     wait_for("Buy milk in 1 minute")
     check("the app comes back to the same screen after it was killed")
 
+    tap("Blue")
+    time.sleep(1)
+    wait_for("Buy milk in 1 minute")
+    check("a note gets a color")
+
     tap("Back")
     tap("Review")
     wait_for("Daily review")
