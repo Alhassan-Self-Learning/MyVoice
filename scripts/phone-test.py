@@ -157,8 +157,26 @@ def main(debug_apk, release_apk):
     tap("Back")
     check("daily review")
 
+    tap("New section")
+    wait_for("Name")
+    shell("input text Garden")
+    tap("Save")
+    wait_for("Nothing here yet")
+    tap("All")
+    wait_for("Buy milk in 1 minute")
+    check("the owner makes a section")
+
     shell("svc wifi disable; svc data disable")
     tap("Settings")
+    tap("Appearance")
+    tap("Black")
+    # Android opens the window again when an app changes between light and dark.
+    time.sleep(4)
+    wait_for("Text size")
+    tap("Back")
+    wait_for("Power button")
+    check("the theme can be changed")
+
     scroll_to("Gemini API key")
     tap("Gemini API key")
     shell("input text not-a-real-key-1234")

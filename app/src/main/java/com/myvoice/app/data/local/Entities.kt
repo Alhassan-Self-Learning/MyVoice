@@ -1,5 +1,6 @@
 package com.myvoice.app.data.local
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
@@ -30,6 +31,15 @@ data class DumpEntity(
     val updatedAt: Long,
 )
 
+/** A place the owner made for items, shown as a tab on the first screen. */
+@Entity(tableName = "sections", indices = [Index("name", unique = true)])
+data class SectionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val name: String,
+    /** Order of the tabs. */
+    val position: Int,
+)
+
 /** One sorted piece of a dump. */
 @Entity(
     tableName = "items",
@@ -40,8 +50,14 @@ data class DumpEntity(
             childColumns = ["dumpId"],
             onDelete = ForeignKey.CASCADE,
         ),
+        ForeignKey(
+            entity = SectionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["sectionId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index("dumpId"), Index("kind", "completedAt"), Index("dueAt")],
+    indices = [Index("dumpId"), Index("kind", "completedAt"), Index("dueAt"), Index("sectionId")],
 )
 data class ItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -56,6 +72,8 @@ data class ItemEntity(
     val completedAt: Long? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    /** The owner's own section this is in, if any. */
+    val sectionId: Long? = null,
 )
 
 @Entity(

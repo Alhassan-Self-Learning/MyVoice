@@ -25,6 +25,8 @@ data class OrganizeRequest(
     val zone: ZoneId = ZoneId.systemDefault(),
     /** Items from an earlier sorting that stay as they are, so they must not come back twice. */
     val kept: List<String> = emptyList(),
+    /** The names of the owner's own sections, which items can be put in. */
+    val sections: List<String> = emptyList(),
 )
 
 data class OrganizedDump(
@@ -40,4 +42,6 @@ data class OrganizedItem(
     val text: String,
     val dueAt: Long? = null,
     val tags: List<String> = emptyList(),
+    /** One of [OrganizeRequest.sections], when it fits. */
+    val section: String? = null,
 )

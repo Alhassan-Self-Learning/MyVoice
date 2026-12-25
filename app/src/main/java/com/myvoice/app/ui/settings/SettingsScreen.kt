@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myvoice.app.BuildConfig
 import com.myvoice.app.R
 import com.myvoice.app.ai.AiState
+import com.myvoice.app.ui.components.OutlinedGroup
 import com.myvoice.app.ui.components.ScreenHeader
 import com.myvoice.app.ui.components.message
 
@@ -36,7 +37,7 @@ private const val KEY_PAGE = "https://aistudio.google.com/apikey"
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
-    shortcutSection: @Composable () -> Unit = {},
+    firstSections: @Composable () -> Unit = {},
     moreSections: @Composable () -> Unit = {},
 ) {
     val ai by viewModel.ai.collectAsStateWithLifecycle()
@@ -49,26 +50,30 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         ScreenHeader(stringResource(R.string.nav_settings), onBack)
-        shortcutSection()
-        SettingRow(
-            title = stringResource(R.string.settings_organizer),
-            value = stringResource(
-                if (ai.active) R.string.settings_organizer_gemini else R.string.settings_organizer_on_device,
-            ),
-        )
-        if (ai.hasKey) {
-            SavedKey(ai, viewModel::setEnabled, viewModel::removeKey)
-        } else {
-            KeyEntry(keyEntry, viewModel::saveKey)
+        firstSections()
+        OutlinedGroup {
+            SettingRow(
+                title = stringResource(R.string.settings_organizer),
+                value = stringResource(
+                    if (ai.active) R.string.settings_organizer_gemini else R.string.settings_organizer_on_device,
+                ),
+            )
+            if (ai.hasKey) {
+                SavedKey(ai, viewModel::setEnabled, viewModel::removeKey)
+            } else {
+                KeyEntry(keyEntry, viewModel::saveKey)
+            }
+            keyEntry.message?.let { SettingNote(stringResource(it), MaterialTheme.colorScheme.error) }
+            SettingNote(stringResource(R.string.settings_ai_privacy))
         }
-        keyEntry.message?.let { SettingNote(stringResource(it), MaterialTheme.colorScheme.error) }
-        SettingNote(stringResource(R.string.settings_ai_privacy))
-        SpeechSettingsSection()
+        OutlinedGroup { SpeechSettingsSection() }
         moreSections()
-        SettingRow(
-            title = stringResource(R.string.settings_version),
-            value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-        )
+        OutlinedGroup {
+            SettingRow(
+                title = stringResource(R.string.settings_version),
+                value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            )
+        }
     }
 }
 
@@ -103,7 +108,7 @@ private fun KeyEntry(state: KeyEntryState, onSave: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     )
     Button(
         onClick = { onSave(key) },
@@ -111,7 +116,7 @@ private fun KeyEntry(state: KeyEntryState, onSave: (String) -> Unit) {
         shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(stringResource(if (state.checking) R.string.settings_ai_checking else R.string.settings_ai_save_key))
     }

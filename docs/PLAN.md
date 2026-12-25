@@ -81,8 +81,9 @@ com.myvoice.app
 - A **dump** is one session: the exact words, where they came from, and how far sorting got (`CAPTURED`, `ORGANIZED`, `FAILED`).
 - An **item** is one sorted piece: `TASK`, `IDEA`, `NOTE` or `JOURNAL`. An event is a task with a due time.
 - **Tags** belong to items.
+- A **section** is a tab the owner made. An item is in one section or none, and always stays under All.
 
-Columns for audio files, language, due times, pins and tags already exist, so stages 3 and 4 should not need a migration. Any later schema change needs a Room migration and a committed schema file in `app/schemas`. Never use destructive migration.
+Any schema change needs a Room migration, a committed schema file in `app/schemas` and a case in `MigrationTest`. Never use destructive migration.
 
 ### Organizing
 
@@ -98,7 +99,8 @@ Sorting again replaces the items of a dump, except those the owner has edited, f
 
 Screens read colours and type only from `MaterialTheme`; item kind and listening colours are in `MaterialTheme.voice`. Check every screen in Arabic, because the layout mirrors.
 
-- Everything caught hangs on one line down the start edge, which bends into a different mark for each kind (`LineRow` and `LineMark`). Keep the rest quiet: no cards or gradients.
+- Everything caught hangs on one line down the start edge, which bends into a different mark for each kind (`LineRow` and `LineMark`). Keep the rest quiet: no filled cards or gradients.
+- The owner asked for thin outlines between notes and between settings (`RowOutline` and `OutlinedGroup`). All rows of one dump share one outline, to the side of the voice line. They can be turned off, and then no space is kept for them.
 - Mango (`colorScheme.tertiary`) is only for the microphone and the way into a capture.
 - `VoiceWave` draws the line while listening. Stage 3 puts it on the capture screen.
 - There is no tab bar. Today opens the library and settings from its header, and `CaptureBar` sits at the bottom.
@@ -167,6 +169,24 @@ The hold time belongs to the phone, so an exact 3 seconds cannot be promised.
 - `scripts/phone-test.py` runs in CI on Android 10 and 15 emulators. It installs the release build over the debug build and checks reminders, the key store, backup and the assistant button.
 
 Still to try on a real phone: whether HyperOS and One UI let reminders through while the app is closed.
+
+### After stage 6: the owner's own sections
+
+The owner adds a section with the plus next to the tabs, and renames, moves or deletes it from its tab. Holding an item puts it in one, and so does its editor.
+
+- Gemini gets the names of the sections with each dump and may answer only with one of them. The settings screen says that the names are sent.
+- Without Gemini, `SectionNames` puts an item in the section it mentions by name. It allows for joined Arabic letters and for the loose spelling of speech recognition.
+- An `Organizer` works with names, and `saveOrganized` looks the name up while saving, because the owner may have changed the sections meanwhile.
+- Existing dumps are not sorted again when a section is added. "Sort again" does it for one dump.
+- Screens read the sections from `LocalSections`.
+
+### After stage 6: appearance
+
+`AppearanceSettings` holds the theme (system, light, dark, black), one of five palettes, the text size, whether notes are bold and whether there are outlines. Both windows start with `setThemedContent`, which also gives the system bars the right icons.
+
+- A palette is the petrol one with its hue turned at the same brightness (`Palette.tint`). `AppearanceTest` checks the contrast of every combination. Mango and the marks of the items stay as they are.
+- The text size scales the type styles, not the density, because dialogs don't inherit a changed density.
+- From Android 12 the phone also remembers the theme, so the app starts in the right colours. Earlier versions show the phone's theme for a moment.
 
 ### Background and battery limits, for stages 3, 5 and 6
 

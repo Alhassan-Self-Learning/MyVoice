@@ -4,6 +4,7 @@ import com.myvoice.app.data.local.DumpEntity
 import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.data.local.ItemTagEntity
+import com.myvoice.app.data.local.SectionEntity
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
@@ -22,25 +23,28 @@ import kotlinx.serialization.json.Json
 /** The chosen file is not a backup, or was made by a newer version of the app. */
 class NotABackupException : IOException()
 
+/** The items point to [sections] by id. The ids mean nothing outside of this. */
+data class BackupContent(val dumps: List<DumpWithItems>, val sections: List<SectionEntity>)
+
 /**
  * One zip file with everything the app has caught: a text to read, the data to restore, and the recordings.
  * The Gemini key is never part of it.
  */
 class BackupFile(private val recordings: Recordings) {
 
-    fun write(dumps: List<DumpWithItems>, readableText: String, out: OutputStream) = ZipOutputStream(out).use { zip ->
+    fun write(content: BackupContent, readableText: String, out: OutputStream) = ZipOutputStream(out).use { zip ->
         zip.putNextEntry(ZipEntry(TEXT))
         zip.write(readableText.toByteArray())
         zip.putNextEntry(ZipEntry(DATA))
-        zip.write(json.encodeToString(SavedData(VERSION, dumps.map(::save))).toByteArray())
-        dumps.mapNotNull { it.dump.audioFile }.filter(recordings::exists).forEach { name ->
+        zip.write(json.encodeToString(save(content)).toByteArray())
+        content.dumps.mapNotNull { it.dump.audioFile }.filter(recordings::exists).forEach { name ->
             zip.putNextEntry(ZipEntry(RECORDINGS + name))
             recordings.file(name).inputStream().use { it.copyTo(zip) }
         }
     }
 
-    /** Puts the recordings back in place and returns the dumps, which still have to be stored. */
-    fun read(input: InputStream): List<DumpWithItems> {
+    /** Puts the recordings back in place and returns the rest, which still has to be stored. */
+    fun read(input: InputStream): BackupContent {
         var data: SavedData? = null
         try {
             ZipInputStream(input).use { zip ->
@@ -59,7 +63,13 @@ class BackupFile(private val recordings: Recordings) {
             if (data == null) throw e
         }
         val saved = data?.takeIf { it.version <= VERSION } ?: throw NotABackupException()
-        return saved.dumps.map(::restore).filter { it.dump.audioFile != null || it.dump.transcript.isNotEmpty() }
+        val sections = saved.sections.mapIndexed { index, name -> SectionEntity(index + 1L, name, index) }
+        return BackupContent(
+            dumps = saved.dumps
+                .map { restore(it, sections) }
+                .filter { it.dump.audioFile != null || it.dump.transcript.isNotEmpty() },
+            sections = sections,
+        )
     }
 
     private fun restoreRecording(name: String, sound: InputStream) {
@@ -75,19 +85,31 @@ class BackupFile(private val recordings: Recordings) {
         }
     }
 
-    private fun save(saved: DumpWithItems) = with(saved.dump) {
+    private fun save(content: BackupContent): SavedData {
+        val names = content.sections.associate { it.id to it.name }
+        return SavedData(VERSION, content.dumps.map { save(it, names) }, content.sections.map { it.name })
+    }
+
+    private fun save(saved: DumpWithItems, sectionNames: Map<Long, String>) = with(saved.dump) {
         SavedDump(
             transcript, title, summary, source, status, organizedBy, languageTag, audioFile, durationMs, createdAt, updatedAt,
             items = saved.items.sortedBy { it.position }.map { item ->
-                with(item) { SavedItem(kind, text, dueAt, pinned, completedAt, createdAt, updatedAt, saved.tagsOf(item)) }
+                with(item) {
+                    SavedItem(
+                        kind, text, dueAt, pinned, completedAt, createdAt, updatedAt, saved.tagsOf(item), sectionNames[sectionId],
+                    )
+                }
             },
         )
     }
 
-    private fun restore(saved: SavedDump): DumpWithItems {
+    private fun restore(saved: SavedDump, sections: List<SectionEntity>): DumpWithItems {
         // The ids only tie tags to items here. The database gives out its own.
         val items = saved.items.mapIndexed { index, item ->
-            with(item) { ItemEntity(index + 1L, 0, kind, text, index, dueAt, pinned, completedAt, createdAt, updatedAt) }
+            with(item) {
+                val sectionId = sections.find { it.name == section }?.id
+                ItemEntity(index + 1L, 0, kind, text, index, dueAt, pinned, completedAt, createdAt, updatedAt, sectionId)
+            }
         }
         return DumpWithItems(
             dump = with(saved) {
@@ -112,7 +134,7 @@ class BackupFile(private val recordings: Recordings) {
 }
 
 @Serializable
-private data class SavedData(val version: Int, val dumps: List<SavedDump>)
+private data class SavedData(val version: Int, val dumps: List<SavedDump>, val sections: List<String> = emptyList())
 
 @Serializable
 private data class SavedDump(
@@ -140,4 +162,5 @@ private data class SavedItem(
     val createdAt: Long,
     val updatedAt: Long,
     val tags: List<String> = emptyList(),
+    val section: String? = null,
 )

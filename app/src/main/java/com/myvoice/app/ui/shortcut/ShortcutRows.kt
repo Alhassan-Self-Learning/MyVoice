@@ -66,7 +66,7 @@ fun ShortcutSetting(shortcut: AssistantShortcut, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(stringResource(R.string.settings_shortcut), style = MaterialTheme.typography.titleMedium)
         Text(

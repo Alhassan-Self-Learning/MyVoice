@@ -41,13 +41,14 @@ class Backups(
         val dumps = repository.allDumps()
         // "wt" also empties a file that was picked to be replaced.
         val out = context.contentResolver.openOutputStream(to, "wt") ?: throw IOException()
-        file.write(dumps, dumps.toReadableText(), out)
+        file.write(BackupContent(dumps, repository.allSections()), dumps.toReadableText(), out)
         BackupState.Saved(dumps.size)
     }
 
     fun restore(from: Uri) = run {
         val input = context.contentResolver.openInputStream(from) ?: throw IOException()
-        BackupState.Restored(repository.restore(file.read(input)))
+        val content = file.read(input)
+        BackupState.Restored(repository.restore(content.dumps, content.sections))
     }
 
     private fun run(work: suspend () -> BackupState) {

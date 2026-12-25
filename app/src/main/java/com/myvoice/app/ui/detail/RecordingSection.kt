@@ -27,6 +27,7 @@ import com.myvoice.app.R
 import com.myvoice.app.data.local.DumpEntity
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.voice.Recordings
 import com.myvoice.app.voice.SpeechLanguage
 import com.myvoice.app.voice.Transcription
@@ -42,7 +43,7 @@ fun RecordingSection(dump: DumpEntity) {
     val transcriptions by transcriber.state.collectAsStateWithLifecycle()
     val language by container.speechSettings.language.collectAsStateWithLifecycle()
 
-    LineRow(LineMark.TALK, trailing = { PlayButton(container.recordings.file(audioFile)) }) {
+    LineRow(LineMark.TALK, outline = RowOutline.WHOLE, trailing = { PlayButton(container.recordings.file(audioFile)) }) {
         Text(
             stringResource(R.string.recording_title),
             style = MaterialTheme.typography.titleMedium,

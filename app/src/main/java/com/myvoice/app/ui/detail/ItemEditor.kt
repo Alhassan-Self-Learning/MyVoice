@@ -3,6 +3,7 @@ package com.myvoice.app.ui.detail
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.myvoice.app.R
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
@@ -29,17 +31,18 @@ import com.myvoice.app.ui.components.FilterOption
 import com.myvoice.app.ui.components.TimeDialog
 import com.myvoice.app.ui.components.dueText
 import com.myvoice.app.ui.components.itemLabel
+import com.myvoice.app.ui.sections.LocalSections
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Lets the owner correct what sorting got wrong: the words, the kind and the time. */
+/** Lets the owner correct what sorting got wrong: the words, the kind, the time and the section. */
 @Composable
 fun ItemEditor(
     item: ItemEntity,
-    onSave: (kind: ItemKind, text: String, dueAt: Long?) -> Unit,
+    onSave: (kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?) -> Unit,
     onPinnedChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -48,6 +51,7 @@ fun ItemEditor(
     val text = rememberTextFieldState(item.text)
     var kind by rememberSaveable(item.id) { mutableStateOf(item.kind) }
     var dueAt by rememberSaveable(item.id) { mutableStateOf(item.dueAt) }
+    var sectionId by rememberSaveable(item.id) { mutableStateOf(item.sectionId) }
     var pickingTime by rememberSaveable(item.id) { mutableStateOf(false) }
 
     if (pickingTime) {
@@ -73,7 +77,7 @@ fun ItemEditor(
                 )
                 FlowRow {
                     ItemKind.entries.forEach {
-                        FilterOption(stringResource(it.itemLabel), selected = kind == it) { kind = it }
+                        FilterOption(stringResource(it.itemLabel), selected = kind == it, inDialog = true) { kind = it }
                     }
                 }
                 if (kind == ItemKind.TASK) {
@@ -85,6 +89,22 @@ fun ItemEditor(
                         TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.edit_remove_time)) }
                     }
                 }
+                val sections = LocalSections.current
+                if (sections.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.section_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    FlowRow {
+                        FilterOption(stringResource(R.string.section_none), sectionId == null, inDialog = true) {
+                            sectionId = null
+                        }
+                        sections.forEach {
+                            FilterOption(it.name, sectionId == it.id, inDialog = true) { sectionId = it.id }
+                        }
+                    }
+                }
                 TextButton(onClick = { onPinnedChange(!item.pinned) }) {
                     Text(stringResource(if (item.pinned) R.string.edit_unpin else R.string.edit_pin))
                 }
@@ -94,7 +114,7 @@ fun ItemEditor(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(kind, text.text.toString(), dueAt) }, enabled = text.text.isNotBlank()) {
+            TextButton(onClick = { onSave(kind, text.text.toString(), dueAt, sectionId) }, enabled = text.text.isNotBlank()) {
                 Text(stringResource(R.string.action_save))
             }
         },

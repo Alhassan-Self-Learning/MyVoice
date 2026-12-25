@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,7 +14,7 @@ import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.ui.MyVoiceApp
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Review
-import com.myvoice.app.ui.theme.MyVoiceTheme
+import com.myvoice.app.ui.theme.setThemedContent
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -28,10 +27,8 @@ class MainActivity : ComponentActivity() {
         // A recreated window restores its own screens, so the request it began with is already met.
         if (savedInstanceState == null) handle(intent)
         val container = (application as MyVoiceApplication).container
-        setContent {
-            MyVoiceTheme {
-                MyVoiceApp(container, requested, onRequestShown = { requested = null })
-            }
+        setThemedContent(container.appearanceSettings) {
+            MyVoiceApp(container, requested, onRequestShown = { requested = null })
         }
     }
 

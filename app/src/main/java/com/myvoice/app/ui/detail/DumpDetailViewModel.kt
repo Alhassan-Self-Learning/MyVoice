@@ -56,8 +56,8 @@ class DumpDetailViewModel(
         viewModelScope.launch { repository.setDone(itemId, done) }
     }
 
-    fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?) {
-        viewModelScope.launch { repository.editItem(itemId, kind, text, dueAt) }
+    fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?) {
+        viewModelScope.launch { repository.editItem(itemId, kind, text, dueAt, sectionId) }
     }
 
     fun setPinned(itemId: Long, pinned: Boolean) {

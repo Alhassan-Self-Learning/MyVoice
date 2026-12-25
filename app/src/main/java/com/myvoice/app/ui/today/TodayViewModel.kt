@@ -7,6 +7,7 @@ import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.ui.screenState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -36,6 +37,29 @@ class TodayViewModel(private val repository: DumpRepository) : ViewModel() {
 
     fun setDone(itemId: Long, done: Boolean) {
         viewModelScope.launch { repository.setDone(itemId, done) }
+    }
+
+    fun sectionItems(sectionId: Long): Flow<List<ItemEntity>> = repository.observeSectionItems(sectionId)
+
+    /** @param onAdded gets the id of the new section. */
+    fun addSection(name: String, onAdded: (Long) -> Unit) {
+        viewModelScope.launch { onAdded(repository.addSection(name)) }
+    }
+
+    fun renameSection(id: Long, name: String) {
+        viewModelScope.launch { repository.renameSection(id, name) }
+    }
+
+    fun moveSectionToFront(id: Long) {
+        viewModelScope.launch { repository.moveSectionToFront(id) }
+    }
+
+    fun deleteSection(id: Long) {
+        viewModelScope.launch { repository.deleteSection(id) }
+    }
+
+    fun setSection(itemId: Long, sectionId: Long?) {
+        viewModelScope.launch { repository.setSection(itemId, sectionId) }
     }
 
     private companion object {

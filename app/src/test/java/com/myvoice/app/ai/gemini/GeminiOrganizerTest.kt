@@ -118,6 +118,28 @@ class GeminiOrganizerTest {
         assertEquals("Thursday 2026-12-24T22:15", input["spokenAt"]!!.jsonPrimitive.content)
         assertEquals("Asia/Dubai", input["timeZone"]!!.jsonPrimitive.content)
         assertEquals("Buy milk", input["alreadySaved"]!!.jsonArray.single().jsonPrimitive.content)
+        assertFalse("sections" in input)
+        assertFalse(""""section"""" in body.getValue("generationConfig").toString())
+    }
+
+    @Test
+    fun `offers the owner's sections and accepts no others`() {
+        respond(
+            200,
+            answer(
+                """{"title":"t","items":[{"kind":"NOTE","text":"a","section":"الجامعة"},
+                    {"kind":"NOTE","text":"b","section":"Invented"},{"kind":"NOTE","text":"c"}]}""",
+            ),
+        )
+
+        val dump = runBlocking { organizer().organize(request.copy(sections = listOf("الجامعة", "Work"))) }
+
+        assertEquals(listOf("الجامعة", null, null), dump.items.map { it.section })
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        val input = Json.parseToJsonElement(body.firstText()).jsonObject
+        assertEquals(listOf("الجامعة", "Work"), input["sections"]!!.jsonArray.map { it.jsonPrimitive.content })
+        val schema = body.getValue("generationConfig").toString()
+        assertTrue(""""section":{"type":"string","enum":["الجامعة","Work"]}""" in schema)
     }
 
     private fun JsonObject.firstText() = getValue("contents").jsonArray[0].jsonObject

@@ -32,6 +32,8 @@ import com.myvoice.app.shortcut.openPhoneSettings
 import com.myvoice.app.shortcut.openXiaomiPermissions
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.OutlinedGroup
+import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.ScreenHeader
 
 /** How to make the power button open MyVoice on this phone, and what to use if it won't. */
@@ -120,6 +122,7 @@ private fun Step(
             null -> LineMark.START
         },
         startsLine = startsLine,
+        outline = RowOutline.WHOLE,
     ) {
         Text(
             title,
@@ -166,10 +169,12 @@ private fun OtherWays() {
 
 @Composable
 private fun OtherWay(title: Int, body: Int, button: @Composable () -> Unit) {
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-        StepBody(stringResource(body))
-        button()
+    OutlinedGroup {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            StepBody(stringResource(body))
+            button()
+        }
     }
 }
 

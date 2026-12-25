@@ -67,6 +67,8 @@ interface DumpDao {
                     dueAt = item.dueAt,
                     createdAt = now,
                     updatedAt = now,
+                    // Looked up now, because the owner may have deleted it while the sorting went on.
+                    sectionId = item.section?.let { findSection(it) }?.id,
                 ),
             )
             insertTags(item.tags.distinct().map { ItemTagEntity(itemId, it) })
@@ -90,8 +92,45 @@ interface DumpDao {
     )
     fun observeOpenTasks(): Flow<List<ItemEntity>>
 
+    @Query(
+        """
+        SELECT * FROM items WHERE sectionId = :sectionId
+        ORDER BY completedAt IS NOT NULL, pinned DESC, createdAt DESC, dumpId DESC, position
+        """,
+    )
+    fun observeSectionItems(sectionId: Long): Flow<List<ItemEntity>>
+
+    @Query("SELECT * FROM sections ORDER BY position, id")
+    fun observeSections(): Flow<List<SectionEntity>>
+
+    @Query("SELECT * FROM sections ORDER BY position, id")
+    suspend fun allSections(): List<SectionEntity>
+
+    @Query("SELECT * FROM sections WHERE name = :name")
+    suspend fun findSection(name: String): SectionEntity?
+
+    @Insert
+    suspend fun insertSection(section: SectionEntity): Long
+
+    /** Adds a section after the others, unless there is one with this name. Returns its id either way. */
+    @Transaction
+    suspend fun addSection(name: String): Long =
+        findSection(name)?.id
+            ?: insertSection(SectionEntity(name = name, position = (allSections().maxOfOrNull { it.position } ?: 0) + 1))
+
+    /** Does nothing when another section has the name already. */
+    @Query("UPDATE OR IGNORE sections SET name = :name WHERE id = :id")
+    suspend fun renameSection(id: Long, name: String)
+
+    @Query("UPDATE sections SET position = (SELECT MIN(position) FROM sections) - 1 WHERE id = :id")
+    suspend fun moveSectionToFront(id: Long)
+
+    /** Its items stay, without a section. */
+    @Query("DELETE FROM sections WHERE id = :id")
+    suspend fun deleteSection(id: Long)
+
     /**
-     * Finds items whose text or tags contain [escapedQuery]. A plain substring match is used because
+     * Finds items whose text, tags or section contain [escapedQuery]. A plain substring match is used because
      * Arabic joins words like "the" and "and" to the next word, which word indexes miss.
      */
     @Query(
@@ -100,6 +139,7 @@ interface DumpDao {
         WHERE (:kind IS NULL OR kind = :kind) AND (
             text LIKE '%' || :escapedQuery || '%' ESCAPE '\'
             OR id IN (SELECT itemId FROM item_tags WHERE tag LIKE '%' || :escapedQuery || '%' ESCAPE '\')
+            OR sectionId IN (SELECT id FROM sections WHERE name LIKE '%' || :escapedQuery || '%' ESCAPE '\')
         )
         ORDER BY pinned DESC, createdAt DESC, dumpId DESC, position
         """,
@@ -112,11 +152,15 @@ interface DumpDao {
 
     @Query(
         """
-        UPDATE items SET kind = :kind, text = :text, dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1)
+        UPDATE items SET kind = :kind, text = :text, dueAt = :dueAt, sectionId = :sectionId,
+            updatedAt = MAX(:now, createdAt + 1)
         WHERE id = :id
         """,
     )
-    suspend fun updateItem(id: Long, kind: ItemKind, text: String, dueAt: Long?, now: Long)
+    suspend fun updateItem(id: Long, kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?, now: Long)
+
+    @Query("UPDATE items SET sectionId = :sectionId, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
+    suspend fun setSection(id: Long, sectionId: Long?, now: Long)
 
     @Query("UPDATE items SET dueAt = :dueAt, updatedAt = MAX(:now, createdAt + 1) WHERE id = :id")
     suspend fun setDue(id: Long, dueAt: Long, now: Long)
@@ -181,16 +225,22 @@ interface DumpDao {
     @Query("SELECT EXISTS (SELECT 1 FROM dumps WHERE createdAt = :createdAt AND source = :source)")
     suspend fun hasDump(createdAt: Long, source: CaptureSource): Boolean
 
-    /** Adds dumps from a backup, all or none. The ones already here stay as they are. Returns how many were new. */
+    /**
+     * Adds dumps from a backup, all or none. The ones already here stay as they are. Returns how many were new.
+     * Items point to [sections] by the ids they have there. A section that is here already is used as it is.
+     */
     @Transaction
-    suspend fun restore(dumps: List<DumpWithItems>): Int = dumps.count { saved ->
-        if (hasDump(saved.dump.createdAt, saved.dump.source)) return@count false
-        val dumpId = insertDump(saved.dump.copy(id = 0))
-        saved.items.forEach { item ->
-            val itemId = insertItem(item.copy(id = 0, dumpId = dumpId))
-            insertTags(saved.tagsOf(item).map { ItemTagEntity(itemId, it) })
+    suspend fun restore(dumps: List<DumpWithItems>, sections: List<SectionEntity>): Int {
+        val sectionIds = sections.associate { it.id to addSection(it.name) }
+        return dumps.count { saved ->
+            if (hasDump(saved.dump.createdAt, saved.dump.source)) return@count false
+            val dumpId = insertDump(saved.dump.copy(id = 0))
+            saved.items.forEach { item ->
+                val itemId = insertItem(item.copy(id = 0, dumpId = dumpId, sectionId = sectionIds[item.sectionId]))
+                insertTags(saved.tagsOf(item).map { ItemTagEntity(itemId, it) })
+            }
+            true
         }
-        true
     }
 
     /** The recordings whose words are in their dump. The pattern is the ending in `Recordings`. */
