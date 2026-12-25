@@ -40,6 +40,7 @@ fun ItemRow(
     onDoneChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     startsLine: Boolean = false,
+    outline: RowOutline = RowOutline.WHOLE,
     tags: List<String> = emptyList(),
     showSection: Boolean = true,
     onClickLabel: String? = null,
@@ -62,6 +63,7 @@ fun ItemRow(
             )
         },
         startsLine = startsLine,
+        outline = outline,
         markAction = if (item.kind == ItemKind.TASK) {
             { DoneToggle(done, onDoneChange) }
         } else {

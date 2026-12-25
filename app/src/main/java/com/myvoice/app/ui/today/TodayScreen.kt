@@ -67,6 +67,7 @@ import com.myvoice.app.ui.components.FilterOption
 import com.myvoice.app.ui.components.ItemRow
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.rememberCopyAction
 import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.shareText
@@ -237,7 +238,7 @@ private fun Tab(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .bringIntoViewRequester(place)
             .onSizeChanged { size = it },
-    ) { FilterOption(label, selected, onClick) }
+    ) { FilterOption(label, selected, onClick = onClick) }
 }
 
 /** Fades the edges behind which there is more to scroll to. */
@@ -346,11 +347,13 @@ private fun LazyListScope.dumpRows(
     if (dump.items.isEmpty()) {
         item(key = "words-$id") { UnsortedRow(dump, onOpen, Modifier.animateItem()) }
     }
+    val last = dump.items.maxByOrNull(ItemEntity::position)
     dump.items.sortedByDescending(ItemEntity::position).forEach { item ->
         item(key = "item-${item.id}") {
             ItemRow(
                 item = item,
                 onDoneChange = { onDoneChange(item.id, it) },
+                outline = if (item == last) RowOutline.BOTTOM else RowOutline.MIDDLE,
                 onLongClick = { onFile(item) },
                 onClick = onOpen,
                 modifier = Modifier.animateItem(),
@@ -412,6 +415,7 @@ private fun DumpStart(dump: DumpWithItems, startsLine: Boolean, onOpen: () -> Un
         mark = LineMark.START,
         modifier = modifier.clickable(onClick = onOpen),
         startsLine = startsLine,
+        outline = RowOutline.TOP,
         trailing = {
             // A recording has no words to copy until it is turned into text.
             if (dump.dump.transcript.isNotEmpty()) {
@@ -434,6 +438,7 @@ private fun UnsortedRow(dump: DumpWithItems, onOpen: () -> Unit, modifier: Modif
     LineRow(
         mark = LineMark.TALK,
         modifier = modifier.clickable(onClick = onOpen),
+        outline = RowOutline.BOTTOM,
         trailing = { if (dump.dump.transcript.isNotEmpty()) CopyButton(dump.dump.transcript) },
     ) {
         Text(

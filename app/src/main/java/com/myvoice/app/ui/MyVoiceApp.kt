@@ -22,6 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.myvoice.app.AppContainer
 import com.myvoice.app.ui.capture.CaptureScreen
 import com.myvoice.app.ui.capture.CaptureViewModel
+import com.myvoice.app.ui.components.OutlinedGroup
 import com.myvoice.app.ui.detail.DumpDetailScreen
 import com.myvoice.app.ui.detail.DumpDetailViewModel
 import com.myvoice.app.ui.library.LibraryScreen
@@ -129,13 +130,19 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                             viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
                             onBack = ::goBack,
                             firstSections = {
-                                AppearanceSetting(container.appearanceSettings) { backStack.add(Look) }
-                                ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
+                                OutlinedGroup {
+                                    AppearanceSetting(container.appearanceSettings) { backStack.add(Look) }
+                                }
+                                OutlinedGroup {
+                                    ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
+                                }
                             },
                             moreSections = {
-                                ReminderSettingsSection(container.reminderSettings)
-                                BackupSection(container.backups)
-                                RecordingSpace(container.recordings, repository)
+                                OutlinedGroup { ReminderSettingsSection(container.reminderSettings) }
+                                OutlinedGroup {
+                                    BackupSection(container.backups)
+                                    RecordingSpace(container.recordings, repository)
+                                }
                             },
                         )
                     }

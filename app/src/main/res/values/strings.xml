@@ -246,6 +246,7 @@
     <string name="appearance_text_large">Large</string>
     <string name="appearance_text_largest">Largest</string>
     <string name="appearance_bold">Bold notes</string>
+    <string name="appearance_outlines">Outlines around notes and settings</string>
     <string name="appearance_sample_task">Call the bank</string>
     <string name="appearance_sample_idea">A small garden on the roof</string>
 </resources>

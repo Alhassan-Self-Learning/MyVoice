@@ -30,7 +30,7 @@ fun ReminderSettingsSection(settings: ReminderSettings) {
     var pickingTime by rememberSaveable { mutableStateOf(false) }
 
     SettingRow(stringResource(R.string.settings_reminders), stringResource(R.string.settings_reminders_body))
-    NotificationsOffNote(Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+    NotificationsOffNote(Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     SettingSwitch(stringResource(R.string.settings_review), review.enabled) { settings.setReview(review.copy(enabled = it)) }
     if (review.enabled) {
         val time = DateFormat.getTimeFormat(context).format(review.time.toDate())

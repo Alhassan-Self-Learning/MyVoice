@@ -36,7 +36,7 @@ fun SpeechSettingsSection() {
     val container = (LocalContext.current.applicationContext as MyVoiceApplication).container
     val language by container.speechSettings.language.collectAsStateWithLifecycle()
 
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(
             stringResource(R.string.settings_speech),
             style = MaterialTheme.typography.titleMedium,

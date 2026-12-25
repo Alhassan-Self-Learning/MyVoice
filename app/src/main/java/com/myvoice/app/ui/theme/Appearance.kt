@@ -31,6 +31,8 @@ data class Appearance(
     val palette: Palette = Palette.PETROL,
     val textSize: TextSize = TextSize.NORMAL,
     val boldNotes: Boolean = true,
+    /** Thin outlines that set notes and settings apart. */
+    val outlines: Boolean = true,
 ) {
     val isDark: Boolean
         @Composable
@@ -51,6 +53,7 @@ class AppearanceSettings(private val preferences: SharedPreferences, private val
                 palette = saved(PALETTE, usual.palette),
                 textSize = saved(TEXT_SIZE, usual.textSize),
                 boldNotes = preferences.getBoolean(BOLD_NOTES, usual.boldNotes),
+                outlines = preferences.getBoolean(OUTLINES, usual.outlines),
             )
         },
     )
@@ -63,6 +66,7 @@ class AppearanceSettings(private val preferences: SharedPreferences, private val
             putString(PALETTE, appearance.palette.name)
             putString(TEXT_SIZE, appearance.textSize.name)
             putBoolean(BOLD_NOTES, appearance.boldNotes)
+            putBoolean(OUTLINES, appearance.outlines)
         }
         _state.value = appearance
         if (appearance.mode != before.mode) onModeChange(appearance.mode)
@@ -78,5 +82,6 @@ class AppearanceSettings(private val preferences: SharedPreferences, private val
         const val PALETTE = "palette"
         const val TEXT_SIZE = "text_size"
         const val BOLD_NOTES = "bold_notes"
+        const val OUTLINES = "outlines"
     }
 }

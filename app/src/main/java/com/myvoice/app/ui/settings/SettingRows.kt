@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+// These start 12 dp in, for use in an OutlinedGroup.
+
 @Composable
 internal fun SettingRow(title: String, value: String) {
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(
             value,
@@ -37,7 +39,7 @@ internal fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) 
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
@@ -50,11 +52,11 @@ internal fun SettingNote(text: String, color: Color = MaterialTheme.colorScheme.
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = color,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
 
 @Composable
 internal fun SettingButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.padding(horizontal = 12.dp)) { Text(label) }
+    TextButton(onClick = onClick, enabled = enabled) { Text(label) }
 }

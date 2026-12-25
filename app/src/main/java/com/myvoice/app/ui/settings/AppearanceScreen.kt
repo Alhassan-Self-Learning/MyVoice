@@ -35,6 +35,8 @@ import com.myvoice.app.R
 import com.myvoice.app.ui.components.FilterOption
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
+import com.myvoice.app.ui.components.OutlinedGroup
+import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.ScreenHeader
 import com.myvoice.app.ui.theme.Appearance
 import com.myvoice.app.ui.theme.AppearanceSettings
@@ -71,7 +73,10 @@ fun AppearanceScreen(settings: AppearanceSettings, onBack: () -> Unit) {
                 }
             }
         }
-        SettingSwitch(stringResource(R.string.appearance_bold), now.boldNotes) { settings.set(now.copy(boldNotes = it)) }
+        OutlinedGroup {
+            SettingSwitch(stringResource(R.string.appearance_bold), now.boldNotes) { settings.set(now.copy(boldNotes = it)) }
+            SettingSwitch(stringResource(R.string.appearance_outlines), now.outlines) { settings.set(now.copy(outlines = it)) }
+        }
     }
 }
 
@@ -79,11 +84,11 @@ fun AppearanceScreen(settings: AppearanceSettings, onBack: () -> Unit) {
 private fun Sample(appearance: Appearance) {
     val weight = if (appearance.boldNotes) null else FontWeight.Normal
     Column(Modifier.padding(vertical = 8.dp)) {
-        LineRow(LineMark.TASK, startsLine = true) {
+        LineRow(LineMark.TASK, startsLine = true, outline = RowOutline.WHOLE) {
             Text(stringResource(R.string.appearance_sample_task), style = MaterialTheme.typography.titleMedium, fontWeight = weight)
             SampleKind(R.string.item_task)
         }
-        LineRow(LineMark.IDEA) {
+        LineRow(LineMark.IDEA, outline = RowOutline.WHOLE) {
             Text(stringResource(R.string.appearance_sample_idea), style = MaterialTheme.typography.titleMedium, fontWeight = weight)
             SampleKind(R.string.item_idea)
         }
@@ -99,13 +104,15 @@ private fun SampleKind(kind: Int) = Text(
 
 @Composable
 private fun Options(title: Int, options: @Composable () -> Unit) {
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options() }
+    OutlinedGroup {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options() }
+        }
     }
 }
 

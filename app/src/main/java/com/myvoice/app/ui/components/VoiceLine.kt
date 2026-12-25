@@ -12,9 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.myvoice.app.ui.theme.appearance
 import com.myvoice.app.ui.theme.voice
 
 /**
@@ -54,6 +57,15 @@ enum class LineMark(internal val path: String?) {
     ),
 }
 
+/** Which part of an outline a row draws. The rows of one dump share a single outline. */
+enum class RowOutline(internal val opens: Boolean, internal val closes: Boolean) {
+    NONE(false, false),
+    WHOLE(true, true),
+    TOP(true, false),
+    MIDDLE(false, false),
+    BOTTOM(false, true),
+}
+
 private const val TICK = "M-5.5 0.5L-1.5 4.8L6 -4.5"
 
 /** Distance from the start edge of the screen to the line. [CaptureBar] picks the line up here. */
@@ -63,6 +75,14 @@ private val Gutter = 64.dp
 private val TouchTarget = 48.dp
 private val HalfMark = 18.dp
 private val TopPadding = 12.dp
+private val BottomPadding = 10.dp
+
+/** From the start edge of the screen to an outline, just clear of the widest mark. */
+private val OutlineInset = 57.dp
+
+/** From an outline to the end edge of the screen, and half the space between two outlines. */
+private val OutlineEnd = 8.dp
+private val OutlineGap = 5.dp
 
 @Composable
 private fun LineMark.color(): Color = with(MaterialTheme.voice) {
@@ -76,12 +96,39 @@ private fun LineMark.color(): Color = with(MaterialTheme.voice) {
     }
 }
 
+/** The part of the outline in this row: both sides, and rounded ends where it opens or closes. */
+private fun CacheDrawScope.outlinePath(outline: RowOutline, left: Float, right: Float, gap: Float, radius: Float) =
+    Path().apply {
+        if (outline == RowOutline.NONE) return@apply
+        val top = if (outline.opens) gap else 0f
+        val bottom = size.height - if (outline.closes) gap else 0f
+        if (outline.opens) {
+            moveTo(left, top + radius)
+            quadraticTo(left, top, left + radius, top)
+            lineTo(right - radius, top)
+            quadraticTo(right, top, right, top + radius)
+        } else {
+            moveTo(right, top)
+        }
+        if (outline.closes) {
+            lineTo(right, bottom - radius)
+            quadraticTo(right, bottom, right - radius, bottom)
+            lineTo(left + radius, bottom)
+            quadraticTo(left, bottom, left, bottom - radius)
+        } else {
+            lineTo(right, bottom)
+            moveTo(left, bottom)
+        }
+        lineTo(left, if (outline.opens) top + radius else top)
+    }
+
 /**
  * A row hanging on the voice line, which runs down the start edge and bends into [mark].
  * Rows placed directly under each other form one unbroken line.
  *
  * @param startsLine true for the first row, so that nothing is drawn above its mark.
  * @param firstLine the style of the first line of [content], which the mark sits level with.
+ * @param outline the part of a thin outline around [content], unless the owner has turned outlines off.
  * @param markAction fills the 48 dp touch target over the mark, for marks that can be tapped.
  */
 @Composable
@@ -90,6 +137,7 @@ fun LineRow(
     modifier: Modifier = Modifier,
     startsLine: Boolean = false,
     firstLine: TextStyle = MaterialTheme.typography.titleMedium,
+    outline: RowOutline = RowOutline.NONE,
     markAction: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -98,7 +146,13 @@ fun LineRow(
     val markColor = mark.color()
     val tickColor = MaterialTheme.colorScheme.surface
     val firstLineHeight = with(LocalDensity.current) { firstLine.lineHeight.toDp() }
-    val center = (TopPadding + firstLineHeight / 2).coerceAtLeast(TouchTarget / 2)
+    val outlined = if (MaterialTheme.appearance.outlines) outline else RowOutline.NONE
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val corner = MaterialTheme.shapes.medium.topStart
+    val top = if (outlined.opens) TopPadding + OutlineGap else TopPadding
+    val bottom = if (outlined.closes) BottomPadding + OutlineGap else BottomPadding
+    val inside = if (outlined == RowOutline.NONE) 0.dp else 5.dp
+    val center = (top + firstLineHeight / 2).coerceAtLeast(TouchTarget / 2)
 
     Row(
         modifier
@@ -112,7 +166,11 @@ fun LineRow(
                 val gap = if (path == null) 0f else HalfMark.toPx()
                 val dp = density
                 val markStroke = Stroke(LineWidth.value, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val left = if (rtl) OutlineEnd.toPx() else OutlineInset.toPx()
+                val right = size.width - if (rtl) OutlineInset.toPx() else OutlineEnd.toPx()
+                val frame = outlinePath(outlined, left, right, OutlineGap.toPx(), corner.toPx(size, this))
                 onDrawBehind {
+                    drawPath(frame, outlineColor, style = Stroke(OutlineWidth.toPx()))
                     if (!startsLine) {
                         drawLine(lineColor, Offset(x, 0f), Offset(x, y - gap), LineWidth.toPx())
                     }
@@ -135,7 +193,7 @@ fun LineRow(
                 }
             },
     ) {
-        Box(Modifier.width(Gutter)) {
+        Box(Modifier.width(Gutter + inside)) {
             if (markAction != null) {
                 Box(
                     modifier = Modifier
@@ -148,9 +206,9 @@ fun LineRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = TopPadding, bottom = 10.dp),
+                .padding(top = top, bottom = bottom),
             content = content,
         )
-        Box(Modifier.padding(top = center - TouchTarget / 2, end = 8.dp)) { trailing() }
+        Box(Modifier.padding(top = center - TouchTarget / 2, end = 8.dp + inside)) { trailing() }
     }
 }

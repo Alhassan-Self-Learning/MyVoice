@@ -99,7 +99,8 @@ Sorting again replaces the items of a dump, except those the owner has edited, f
 
 Screens read colours and type only from `MaterialTheme`; item kind and listening colours are in `MaterialTheme.voice`. Check every screen in Arabic, because the layout mirrors.
 
-- Everything caught hangs on one line down the start edge, which bends into a different mark for each kind (`LineRow` and `LineMark`). Keep the rest quiet: no cards or gradients.
+- Everything caught hangs on one line down the start edge, which bends into a different mark for each kind (`LineRow` and `LineMark`). Keep the rest quiet: no filled cards or gradients.
+- The owner asked for thin outlines between notes and between settings (`RowOutline` and `OutlinedGroup`). All rows of one dump share one outline, to the side of the voice line. They can be turned off, and then no space is kept for them.
 - Mango (`colorScheme.tertiary`) is only for the microphone and the way into a capture.
 - `VoiceWave` draws the line while listening. Stage 3 puts it on the capture screen.
 - There is no tab bar. Today opens the library and settings from its header, and `CaptureBar` sits at the bottom.
@@ -181,7 +182,7 @@ The owner adds a section with the plus next to the tabs, and renames, moves or d
 
 ### After stage 6: appearance
 
-`AppearanceSettings` holds the theme (system, light, dark, black), one of five palettes, the text size and whether notes are bold. Both windows start with `setThemedContent`, which also gives the system bars the right icons.
+`AppearanceSettings` holds the theme (system, light, dark, black), one of five palettes, the text size, whether notes are bold and whether there are outlines. Both windows start with `setThemedContent`, which also gives the system bars the right icons.
 
 - A palette is the petrol one with its hue turned at the same brightness (`Palette.tint`). `AppearanceTest` checks the contrast of every combination. Mango and the marks of the items stay as they are.
 - The text size scales the type styles, not the density, because dialogs don't inherit a changed density.

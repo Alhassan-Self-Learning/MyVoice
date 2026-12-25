@@ -260,6 +260,7 @@
     <string name="appearance_text_large">كبير</string>
     <string name="appearance_text_largest">الأكبر</string>
     <string name="appearance_bold">خط عريض للملاحظات</string>
+    <string name="appearance_outlines">إطار حول الملاحظات والإعدادات</string>
     <string name="appearance_sample_task">اتصل بالبنك</string>
     <string name="appearance_sample_idea">حديقة صغيرة على السطح</string>
 </resources>

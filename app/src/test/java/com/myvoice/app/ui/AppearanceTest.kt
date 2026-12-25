@@ -49,7 +49,7 @@ class AppearanceTest {
         compose.waitForIdle()
         val normalSize = noteSize
 
-        listOf("Black", "Plum", "Largest", "Bold notes").forEach {
+        listOf("Black", "Plum", "Largest", "Bold notes", "Outlines around notes and settings").forEach {
             compose.onNodeWithText(it).performScrollTo().performClick()
         }
 
@@ -57,7 +57,7 @@ class AppearanceTest {
         assertEquals(Color.Black, background)
         assertEquals(normalSize * 1.3f, noteSize, 0.01f)
         assertEquals(listOf(ThemeMode.BLACK), modes)
-        val chosen = Appearance(ThemeMode.BLACK, Palette.PLUM, TextSize.LARGEST, boldNotes = false)
+        val chosen = Appearance(ThemeMode.BLACK, Palette.PLUM, TextSize.LARGEST, boldNotes = false, outlines = false)
         assertEquals(chosen, AppearanceSettings(preferences).state.value)
     }
 

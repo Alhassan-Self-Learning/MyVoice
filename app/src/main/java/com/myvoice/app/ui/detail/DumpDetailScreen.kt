@@ -40,6 +40,7 @@ import com.myvoice.app.ui.components.ItemRow
 import com.myvoice.app.ui.components.LineMark
 import com.myvoice.app.ui.components.LineRow
 import com.myvoice.app.ui.components.NotificationsOffNote
+import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.message
 import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.share
@@ -150,7 +151,7 @@ private fun DumpContent(
         }
         dump.dump.summary?.let { summary ->
             item(key = "summary") {
-                LineRow(LineMark.NONE, trailing = { CopyButton(summary) }) {
+                LineRow(LineMark.NONE, outline = RowOutline.WHOLE, trailing = { CopyButton(summary) }) {
                     Text(summary, style = MaterialTheme.typography.bodyLarge)
                 }
             }
@@ -189,7 +190,7 @@ private fun DumpContent(
         }
         if (dump.dump.transcript.isEmpty()) return@LazyColumn
         item(key = "transcript") {
-            LineRow(LineMark.TALK, trailing = { CopyButton(dump.dump.transcript) }) {
+            LineRow(LineMark.TALK, outline = RowOutline.WHOLE, trailing = { CopyButton(dump.dump.transcript) }) {
                 Text(
                     stringResource(R.string.detail_transcript),
                     style = MaterialTheme.typography.titleMedium,

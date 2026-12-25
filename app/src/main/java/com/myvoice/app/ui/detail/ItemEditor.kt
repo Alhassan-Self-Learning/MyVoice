@@ -77,7 +77,7 @@ fun ItemEditor(
                 )
                 FlowRow {
                     ItemKind.entries.forEach {
-                        FilterOption(stringResource(it.itemLabel), selected = kind == it) { kind = it }
+                        FilterOption(stringResource(it.itemLabel), selected = kind == it, inDialog = true) { kind = it }
                     }
                 }
                 if (kind == ItemKind.TASK) {
@@ -97,9 +97,11 @@ fun ItemEditor(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     FlowRow {
-                        FilterOption(stringResource(R.string.section_none), selected = sectionId == null) { sectionId = null }
+                        FilterOption(stringResource(R.string.section_none), sectionId == null, inDialog = true) {
+                            sectionId = null
+                        }
                         sections.forEach {
-                            FilterOption(it.name, selected = sectionId == it.id) { sectionId = it.id }
+                            FilterOption(it.name, sectionId == it.id, inDialog = true) { sectionId = it.id }
                         }
                     }
                 }
