@@ -1,6 +1,7 @@
 package com.myvoice.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +32,7 @@ import com.myvoice.app.ui.navigation.Capture
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Library
 import com.myvoice.app.ui.navigation.Look
+import com.myvoice.app.ui.navigation.Motion
 import com.myvoice.app.ui.navigation.Review
 import com.myvoice.app.ui.navigation.Settings
 import com.myvoice.app.ui.navigation.Shortcut
@@ -89,6 +91,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
     val listening = voicePhase != VoicePhase.IDLE && backStack.lastOrNull() == Capture
     val background by animateColorAsState(
         if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
+        tween(Motion.DURATION),
         label = "background",
     )
 
@@ -106,6 +109,9 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
+                transitionSpec = { Motion.open(this) },
+                popTransitionSpec = { Motion.close(this) },
+                predictivePopTransitionSpec = { edge -> Motion.closeByDragging(this, edge) },
                 entryProvider = entryProvider {
                     entry<Today> {
                         TodayScreen(
@@ -159,7 +165,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                     entry<Shortcut> {
                         ShortcutScreen(container.assistantShortcut, onBack = ::goBack)
                     }
-                    entry<Capture> {
+                    entry<Capture>(metadata = Motion.fromBelow) {
                         CaptureScreen(
                             viewModel = viewModel { CaptureViewModel(repository, voice) },
                             onBack = ::goBack,

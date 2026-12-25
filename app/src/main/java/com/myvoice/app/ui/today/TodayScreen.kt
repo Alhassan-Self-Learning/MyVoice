@@ -1,6 +1,7 @@
 package com.myvoice.app.ui.today
 
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -71,6 +72,7 @@ import com.myvoice.app.ui.components.RowOutline
 import com.myvoice.app.ui.components.rememberCopyAction
 import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.shareText
+import com.myvoice.app.ui.navigation.Motion
 import com.myvoice.app.ui.sections.LocalSections
 import com.myvoice.app.ui.sections.NewSectionDialog
 import com.myvoice.app.ui.sections.SectionEditor
@@ -127,31 +129,41 @@ fun TodayScreen(
                 TextButton(onClick = onReview) { Text(stringResource(R.string.today_review)) }
             }
         }
-        val lines = Modifier.weight(1f)
-        when {
-            state.loading -> Column(lines) {}
-            section != null -> SectionItems(
-                section = section,
-                viewModel = viewModel,
-                onEdit = { editingSection = true },
-                onOpenDump = onOpenDump,
-                onFile = { filing = it },
-                modifier = lines,
-            )
-            state.recentDumps.isEmpty() -> Message(stringResource(R.string.today_empty_title), stringResource(R.string.today_empty_body), lines)
-            // Laid out from the bottom, so the newest dump is always next to the capture bar.
-            else -> LazyColumn(lines.fillMaxSize(), rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
-                state.recentDumps.forEachIndexed { index, dump ->
-                    val older = state.recentDumps.getOrNull(index + 1)
-                    val day = dump.dump.createdAt.toDay()
-                    dumpRows(
-                        dump = dump,
-                        isOldest = older == null,
-                        startsDay = older?.dump?.createdAt?.toDay() != day && day != LocalDate.now(),
-                        onDoneChange = viewModel::setDone,
-                        onFile = { filing = it },
-                        onOpen = { onOpenDump(dump.dump.id, it) },
-                    )
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = { Motion.switch() },
+            // A new name is not another tab.
+            contentKey = { it?.id },
+            label = "tab",
+            modifier = Modifier.weight(1f),
+        ) { shown ->
+            val lines = Modifier.fillMaxSize()
+            when {
+                state.loading -> Unit
+                shown != null -> SectionItems(
+                    section = shown,
+                    viewModel = viewModel,
+                    onEdit = { editingSection = true },
+                    onOpenDump = onOpenDump,
+                    onFile = { filing = it },
+                    modifier = lines,
+                )
+                state.recentDumps.isEmpty() ->
+                    Message(stringResource(R.string.today_empty_title), stringResource(R.string.today_empty_body), lines)
+                // Laid out from the bottom, so the newest dump is always next to the capture bar.
+                else -> LazyColumn(lines, rememberMoreAtEnd(viewModel::showMore), reverseLayout = true) {
+                    state.recentDumps.forEachIndexed { index, dump ->
+                        val older = state.recentDumps.getOrNull(index + 1)
+                        val day = dump.dump.createdAt.toDay()
+                        dumpRows(
+                            dump = dump,
+                            isOldest = older == null,
+                            startsDay = older?.dump?.createdAt?.toDay() != day && day != LocalDate.now(),
+                            onDoneChange = viewModel::setDone,
+                            onFile = { filing = it },
+                            onOpen = { onOpenDump(dump.dump.id, it) },
+                        )
+                    }
                 }
             }
         }

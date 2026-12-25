@@ -198,6 +198,15 @@ The owner wants to see each note once. Opening a dump shows its items and nothin
 - `NoteColor` is a soft fill inside the outline (`LineRow(fill)`), and no colour is the default. `AppearanceTest` checks that text stays readable on each. None of them is mango.
 - There is no tab for open tasks, at the owner's request. They are in the review.
 
+### After stage 6: opening and closing
+
+The owner did not like the library's own animation, a crossfade of 0.7 seconds. Everything that opens or closes inside the app now takes its timing from `Motion`: 0.22 seconds at most.
+
+- The old screen fades out first and the new one slides in a short way, fully visible after half of the time. Screens have no background of their own, so two of them at full strength would show through each other.
+- Deeper screens come from the end edge, which is the left one in Arabic. The capture screen comes from the bar below.
+- Animate only position and transparency of whole screens. Android's own "remove animations" setting is respected without any code.
+- `baseline-prof.txt` has Android prepare the app's own code in advance. It counts from the first time the phone is idle after an update.
+
 ### Background and battery limits, for stages 3, 5 and 6
 
 | | Xiaomi (HyperOS) | Samsung (One UI) |

@@ -1,6 +1,7 @@
 package com.myvoice.app.ui.detail
 
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,6 +55,7 @@ import com.myvoice.app.ui.components.message
 import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.share
 import com.myvoice.app.ui.components.shareText
+import com.myvoice.app.ui.navigation.Motion
 
 /** @param openItemId the note to open, when the dump has more than one. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -215,7 +217,7 @@ private fun Note(
             onClickLabel = stringResource(R.string.edit_title),
             onClick = onOpen.takeIf { !isOpen },
         )
-        if (isOpen) {
+        AnimatedVisibility(isOpen, enter = Motion.unfold, exit = Motion.fold) {
             LineRow(LineMark.NONE) {
                 NoteControls(note, viewModel, canDelete = !isOnly, modifier = Modifier.padding(end = 8.dp))
             }
