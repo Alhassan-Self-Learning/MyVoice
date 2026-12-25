@@ -17,6 +17,8 @@ import com.myvoice.app.reminder.ReminderReceiver
 import com.myvoice.app.reminder.ReminderSettings
 import com.myvoice.app.reminder.Reminders
 import com.myvoice.app.shortcut.AssistantShortcut
+import com.myvoice.app.ui.theme.AppearanceSettings
+import com.myvoice.app.ui.theme.applyNightMode
 import com.myvoice.app.voice.AndroidSpeechEngine
 import com.myvoice.app.voice.RecordingTranscriber
 import com.myvoice.app.voice.Recordings
@@ -64,6 +66,10 @@ class AppContainer(context: Context) {
 
     val reminders by lazy {
         Reminders(dumpRepository, reminderSettings, ReminderReceiver.wakeUp(context), ReminderNotifications(context))
+    }
+
+    val appearanceSettings by lazy {
+        AppearanceSettings(context.getSharedPreferences("appearance", Context.MODE_PRIVATE), context::applyNightMode)
     }
 
     val backups by lazy { Backups(context, dumpRepository, BackupFile(recordings), mainScope) }

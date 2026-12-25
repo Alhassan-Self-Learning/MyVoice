@@ -12,6 +12,10 @@ data object Library : NavKey
 @Serializable
 data object Settings : NavKey
 
+/** Theme, colours and text size. */
+@Serializable
+data object Look : NavKey
+
 /** A new dump. It opens already listening. */
 @Serializable
 data object Capture : NavKey

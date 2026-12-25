@@ -242,4 +242,24 @@
     <string name="section_label">القسم</string>
     <string name="section_empty_title">لا شيء هنا بعد</string>
     <string name="section_empty_body">ضمن «الكل»، اضغط مطولًا على أي عنصر لتضعه في «%1$s». ويصل الجديد إلى هنا تلقائيًا عندما يرى Gemini أنه يناسبه، أو عندما تذكر «%1$s».</string>
+    <string name="appearance_title">المظهر</string>
+    <string name="appearance_mode">السمة</string>
+    <string name="appearance_mode_system">النظام</string>
+    <string name="appearance_mode_light">فاتحة</string>
+    <string name="appearance_mode_dark">داكنة</string>
+    <string name="appearance_mode_black">سوداء</string>
+    <string name="appearance_color">اللون</string>
+    <string name="appearance_petrol">بترولي</string>
+    <string name="appearance_midnight">ليلي</string>
+    <string name="appearance_plum">برقوقي</string>
+    <string name="appearance_forest">غابي</string>
+    <string name="appearance_graphite">رمادي</string>
+    <string name="appearance_text_size">حجم الخط</string>
+    <string name="appearance_text_small">صغير</string>
+    <string name="appearance_text_normal">عادي</string>
+    <string name="appearance_text_large">كبير</string>
+    <string name="appearance_text_largest">الأكبر</string>
+    <string name="appearance_bold">خط عريض للملاحظات</string>
+    <string name="appearance_sample_task">اتصل بالبنك</string>
+    <string name="appearance_sample_idea">حديقة صغيرة على السطح</string>
 </resources>

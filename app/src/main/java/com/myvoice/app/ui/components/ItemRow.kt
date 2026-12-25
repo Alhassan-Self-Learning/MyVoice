@@ -23,6 +23,7 @@ import com.myvoice.app.R
 import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.ItemKind
 import com.myvoice.app.ui.sections.LocalSections
+import com.myvoice.app.ui.theme.appearance
 import com.myvoice.app.ui.theme.voice
 
 /**
@@ -71,7 +72,7 @@ fun ItemRow(
         Text(
             text = item.text,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (item.kind == ItemKind.JOURNAL) FontWeight.Normal else null,
+            fontWeight = FontWeight.Normal.takeIf { item.kind == ItemKind.JOURNAL || !MaterialTheme.appearance.boldNotes },
             color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
         val due = item.dueAt.takeIf { !done }

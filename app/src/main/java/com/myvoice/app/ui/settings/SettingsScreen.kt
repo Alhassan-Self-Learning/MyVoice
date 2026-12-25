@@ -36,7 +36,7 @@ private const val KEY_PAGE = "https://aistudio.google.com/apikey"
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
-    shortcutSection: @Composable () -> Unit = {},
+    firstSections: @Composable () -> Unit = {},
     moreSections: @Composable () -> Unit = {},
 ) {
     val ai by viewModel.ai.collectAsStateWithLifecycle()
@@ -49,7 +49,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         ScreenHeader(stringResource(R.string.nav_settings), onBack)
-        shortcutSection()
+        firstSections()
         SettingRow(
             title = stringResource(R.string.settings_organizer),
             value = stringResource(

@@ -9,7 +9,6 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -31,7 +30,7 @@ import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.ui.capture.CaptureScreen
 import com.myvoice.app.ui.capture.CaptureViewModel
 import com.myvoice.app.ui.shortcut.SavedScreen
-import com.myvoice.app.ui.theme.MyVoiceTheme
+import com.myvoice.app.ui.theme.setThemedContent
 import com.myvoice.app.ui.theme.voice
 import com.myvoice.app.voice.VoicePhase
 import java.lang.ref.WeakReference
@@ -64,36 +63,34 @@ class ListenActivity : ComponentActivity() {
         savedDumpId = savedInstanceState?.getLong(SAVED_DUMP, 0)?.takeIf { it > 0 }
         begin(intent, isNew = savedInstanceState == null)
 
-        setContent {
-            MyVoiceTheme {
-                val state by voice.state.collectAsStateWithLifecycle()
-                val dumpId = savedDumpId
-                val listening = dumpId != null || state.phase != VoicePhase.IDLE
-                Scaffold(
-                    containerColor =
-                        if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
-                ) { padding ->
-                    Box(
-                        Modifier
-                            .padding(padding)
-                            .consumeWindowInsets(padding),
-                    ) {
-                        if (dumpId != null) {
-                            LaunchedEffect(dumpId) {
-                                delay(SAVED_SHOWN_MS)
-                                finish()
-                            }
-                            SavedScreen(onOpen = { unlockThen { open(dumpId) } })
-                        } else if (ready) {
-                            BackHandler(onBack = ::leave)
-                            CaptureScreen(
-                                viewModel = viewModel(key = "capture-$round") {
-                                    CaptureViewModel(container.dumpRepository, voice, source)
-                                },
-                                onBack = ::leave,
-                                onSaved = ::onSaved,
-                            )
+        setThemedContent(container.appearanceSettings) {
+            val state by voice.state.collectAsStateWithLifecycle()
+            val dumpId = savedDumpId
+            val listening = dumpId != null || state.phase != VoicePhase.IDLE
+            Scaffold(
+                containerColor =
+                    if (listening) MaterialTheme.voice.listening else MaterialTheme.colorScheme.background,
+            ) { padding ->
+                Box(
+                    Modifier
+                        .padding(padding)
+                        .consumeWindowInsets(padding),
+                ) {
+                    if (dumpId != null) {
+                        LaunchedEffect(dumpId) {
+                            delay(SAVED_SHOWN_MS)
+                            finish()
                         }
+                        SavedScreen(onOpen = { unlockThen { open(dumpId) } })
+                    } else if (ready) {
+                        BackHandler(onBack = ::leave)
+                        CaptureScreen(
+                            viewModel = viewModel(key = "capture-$round") {
+                                CaptureViewModel(container.dumpRepository, voice, source)
+                            },
+                            onBack = ::leave,
+                            onSaved = ::onSaved,
+                        )
                     }
                 }
             }

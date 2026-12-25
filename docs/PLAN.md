@@ -179,6 +179,14 @@ The owner adds a section with the plus next to the tabs, and renames, moves or d
 - Existing dumps are not sorted again when a section is added. "Sort again" does it for one dump.
 - Screens read the sections from `LocalSections`.
 
+### After stage 6: appearance
+
+`AppearanceSettings` holds the theme (system, light, dark, black), one of five palettes, the text size and whether notes are bold. Both windows start with `setThemedContent`, which also gives the system bars the right icons.
+
+- A palette is the petrol one with its hue turned at the same brightness (`Palette.tint`). `AppearanceTest` checks the contrast of every combination. Mango and the marks of the items stay as they are.
+- The text size scales the type styles, not the density, because dialogs don't inherit a changed density.
+- From Android 12 the phone also remembers the theme, so the app starts in the right colours. Earlier versions show the phone's theme for a moment.
+
 ### Background and battery limits, for stages 3, 5 and 6
 
 | | Xiaomi (HyperOS) | Samsung (One UI) |

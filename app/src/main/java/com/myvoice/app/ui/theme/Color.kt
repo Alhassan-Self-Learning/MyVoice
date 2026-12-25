@@ -5,6 +5,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Mango is reserved for the microphone: the control that starts it and the screen while it listens. */
 private val Mango = Color(0xFFFFA928)
@@ -18,7 +22,7 @@ private val Petrol = Color(0xFF0B2F36)
  * - `surfaceContainerHigh`: quiet buttons and selected filters.
  * - `onSurfaceVariant`: secondary text and copy icons.
  */
-internal val LightColors: ColorScheme = lightColorScheme(
+private val LightColors: ColorScheme = lightColorScheme(
     primary = Petrol,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDDE8E5),
@@ -57,7 +61,7 @@ internal val LightColors: ColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFD3E0DD),
 )
 
-internal val DarkColors: ColorScheme = darkColorScheme(
+private val DarkColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFE6F1EF),
     onPrimary = Color(0xFF071F24),
     primaryContainer = Color(0xFF1A4048),
@@ -130,7 +134,7 @@ internal val LightVoiceColors = VoiceColors(
 )
 
 /** At night the screen stays dark while listening and only the line and Done turn mango. */
-internal val DarkVoiceColors = VoiceColors(
+private val DarkVoiceColors = VoiceColors(
     task = Color(0xFF5FD4BE),
     reminder = Color(0xFFFF9484),
     idea = Color(0xFFE3A3E8),
@@ -143,3 +147,79 @@ internal val DarkVoiceColors = VoiceColors(
     onListeningAction = Petrol,
     listeningQuiet = Color(0xFF1A4048),
 )
+
+internal fun colorScheme(dark: Boolean, black: Boolean, palette: Palette): ColorScheme {
+    val colors = (if (dark) DarkColors else LightColors).tinted(palette)
+    if (!black) return colors
+    return colors.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceDim = Color.Black,
+        surfaceContainerLowest = Color.Black,
+    )
+}
+
+internal fun voiceColors(dark: Boolean, black: Boolean, palette: Palette): VoiceColors {
+    val colors = (if (dark) DarkVoiceColors else LightVoiceColors).tinted(palette)
+    return if (black) colors.copy(listening = Color.Black) else colors
+}
+
+/** The colour that stands for a palette where the owner chooses one. */
+internal val Palette.swatch: Color get() = tint(Color(0xFF2F6E7B))
+
+private fun ColorScheme.tinted(palette: Palette) = if (palette == Palette.PETROL) this else copy(
+    primary = palette.tint(primary),
+    onPrimary = palette.tint(onPrimary),
+    primaryContainer = palette.tint(primaryContainer),
+    onPrimaryContainer = palette.tint(onPrimaryContainer),
+    inversePrimary = palette.tint(inversePrimary),
+    secondary = palette.tint(secondary),
+    onSecondary = palette.tint(onSecondary),
+    secondaryContainer = palette.tint(secondaryContainer),
+    onSecondaryContainer = palette.tint(onSecondaryContainer),
+    onTertiary = palette.tint(onTertiary),
+    background = palette.tint(background),
+    onBackground = palette.tint(onBackground),
+    surface = palette.tint(surface),
+    onSurface = palette.tint(onSurface),
+    surfaceVariant = palette.tint(surfaceVariant),
+    onSurfaceVariant = palette.tint(onSurfaceVariant),
+    surfaceTint = palette.tint(surfaceTint),
+    inverseSurface = palette.tint(inverseSurface),
+    inverseOnSurface = palette.tint(inverseOnSurface),
+    outline = palette.tint(outline),
+    outlineVariant = palette.tint(outlineVariant),
+    surfaceBright = palette.tint(surfaceBright),
+    surfaceDim = palette.tint(surfaceDim),
+    surfaceContainerLowest = palette.tint(surfaceContainerLowest),
+    surfaceContainerLow = palette.tint(surfaceContainerLow),
+    surfaceContainer = palette.tint(surfaceContainer),
+    surfaceContainerHigh = palette.tint(surfaceContainerHigh),
+    surfaceContainerHighest = palette.tint(surfaceContainerHighest),
+)
+
+private fun VoiceColors.tinted(palette: Palette) = if (palette == Palette.PETROL) this else copy(
+    talk = palette.tint(talk),
+    listening = palette.tint(listening),
+    onListening = palette.tint(onListening),
+    listeningLine = palette.tint(listeningLine),
+    listeningAction = palette.tint(listeningAction),
+    onListeningAction = palette.tint(onListeningAction),
+    listeningQuiet = palette.tint(listeningQuiet),
+)
+
+/** The colours around the microphone are the same in every palette. */
+private val Fixed = setOf(Mango, MangoSoft, Color(0xFFFFF3E0))
+
+private fun Palette.tint(color: Color): Color {
+    if (color in Fixed) return color
+    // In Oklab the first number is how bright a colour looks, and the other two are its hue and strength.
+    val (light, a, b) = color.convert(ColorSpaces.Oklab)
+    val angle = turn * PI.toFloat() / 180
+    return Color(
+        red = light,
+        green = (a * cos(angle) - b * sin(angle)) * strength,
+        blue = (a * sin(angle) + b * cos(angle)) * strength,
+        colorSpace = ColorSpaces.Oklab,
+    ).convert(ColorSpaces.Srgb)
+}

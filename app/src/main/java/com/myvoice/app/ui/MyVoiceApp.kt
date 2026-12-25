@@ -29,6 +29,7 @@ import com.myvoice.app.ui.library.LibraryViewModel
 import com.myvoice.app.ui.navigation.Capture
 import com.myvoice.app.ui.navigation.DumpDetail
 import com.myvoice.app.ui.navigation.Library
+import com.myvoice.app.ui.navigation.Look
 import com.myvoice.app.ui.navigation.Review
 import com.myvoice.app.ui.navigation.Settings
 import com.myvoice.app.ui.navigation.Shortcut
@@ -37,6 +38,8 @@ import com.myvoice.app.ui.navigation.goBack
 import com.myvoice.app.ui.review.ReviewScreen
 import com.myvoice.app.ui.review.ReviewViewModel
 import com.myvoice.app.ui.sections.LocalSections
+import com.myvoice.app.ui.settings.AppearanceScreen
+import com.myvoice.app.ui.settings.AppearanceSetting
 import com.myvoice.app.ui.settings.BackupSection
 import com.myvoice.app.ui.settings.RecordingSpace
 import com.myvoice.app.ui.settings.ReminderSettingsSection
@@ -125,7 +128,8 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                         SettingsScreen(
                             viewModel = viewModel { SettingsViewModel(container.aiSettings, container.geminiApi) },
                             onBack = ::goBack,
-                            shortcutSection = {
+                            firstSections = {
+                                AppearanceSetting(container.appearanceSettings) { backStack.add(Look) }
                                 ShortcutSetting(container.assistantShortcut) { backStack.add(Shortcut) }
                             },
                             moreSections = {
@@ -134,6 +138,9 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                                 RecordingSpace(container.recordings, repository)
                             },
                         )
+                    }
+                    entry<Look> {
+                        AppearanceScreen(container.appearanceSettings, onBack = ::goBack)
                     }
                     entry<Review> {
                         ReviewScreen(

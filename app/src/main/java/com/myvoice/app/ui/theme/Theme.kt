@@ -1,12 +1,12 @@
 package com.myvoice.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
@@ -17,6 +17,14 @@ val MaterialTheme.voice: VoiceColors
     @Composable
     @ReadOnlyComposable
     get() = LocalVoiceColors.current
+
+private val LocalAppearance = staticCompositionLocalOf { Appearance() }
+
+/** The owner's choices that are neither a colour nor a text style. */
+val MaterialTheme.appearance: Appearance
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalAppearance.current
 
 private val VoiceShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -30,13 +38,18 @@ private val VoiceShapes = Shapes(
 
 /** The single entry point for the app's look. Screens read everything from [MaterialTheme]. */
 @Composable
-fun MyVoiceTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun MyVoiceTheme(appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
+    val dark = appearance.isDark
+    val black = appearance.mode == ThemeMode.BLACK
+    val palette = appearance.palette
+    val textSize = appearance.textSize
     CompositionLocalProvider(
-        LocalVoiceColors provides if (darkTheme) DarkVoiceColors else LightVoiceColors,
+        LocalVoiceColors provides remember(dark, black, palette) { voiceColors(dark, black, palette) },
+        LocalAppearance provides appearance,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
-            typography = MyVoiceTypography,
+            colorScheme = remember(dark, black, palette) { colorScheme(dark, black, palette) },
+            typography = remember(textSize) { typography(textSize.scale) },
             shapes = VoiceShapes,
             content = content,
         )
