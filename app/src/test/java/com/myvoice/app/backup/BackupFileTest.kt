@@ -10,6 +10,7 @@ import com.myvoice.app.data.local.DumpWithItems
 import com.myvoice.app.data.local.MyVoiceDatabase
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.domain.organize.OrganizeRequest
 import com.myvoice.app.domain.organize.OrganizedDump
 import com.myvoice.app.domain.organize.OrganizedItem
@@ -77,6 +78,7 @@ class BackupFileTest {
         val task = repository.observeDump(dump).first()!!.items.first { it.kind == ItemKind.TASK }
         repository.setDone(task.id, true)
         repository.setPinned(task.id, true)
+        repository.setColor(task.id, NoteColor.TEAL)
         repository.addSection("Empty")
         repository.setSection(task.id, repository.addSection("Home"))
         recordings.newFile(77).writeBytes(SOUND)

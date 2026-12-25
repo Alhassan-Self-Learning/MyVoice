@@ -14,13 +14,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -96,6 +100,18 @@ private fun LineMark.color(): Color = with(MaterialTheme.voice) {
     }
 }
 
+/** The space inside the outline in this row, rounded where it opens or closes. */
+private fun CacheDrawScope.fillPath(outline: RowOutline, left: Float, right: Float, gap: Float, radius: Float) = Path().apply {
+    val top = CornerRadius(if (outline.opens) radius else 0f)
+    val bottom = CornerRadius(if (outline.closes) radius else 0f)
+    addRoundRect(
+        RoundRect(
+            Rect(left, if (outline.opens) gap else 0f, right, size.height - if (outline.closes) gap else 0f),
+            topLeft = top, topRight = top, bottomRight = bottom, bottomLeft = bottom,
+        ),
+    )
+}
+
 /** The part of the outline in this row: both sides, and rounded ends where it opens or closes. */
 private fun CacheDrawScope.outlinePath(outline: RowOutline, left: Float, right: Float, gap: Float, radius: Float) =
     Path().apply {
@@ -129,6 +145,7 @@ private fun CacheDrawScope.outlinePath(outline: RowOutline, left: Float, right: 
  * @param startsLine true for the first row, so that nothing is drawn above its mark.
  * @param firstLine the style of the first line of [content], which the mark sits level with.
  * @param outline the part of a thin outline around [content], unless the owner has turned outlines off.
+ * @param fill colours the space inside the outline, which it does also when outlines are off.
  * @param markAction fills the 48 dp touch target over the mark, for marks that can be tapped.
  */
 @Composable
@@ -138,6 +155,7 @@ fun LineRow(
     startsLine: Boolean = false,
     firstLine: TextStyle = MaterialTheme.typography.titleMedium,
     outline: RowOutline = RowOutline.NONE,
+    fill: Color = Color.Unspecified,
     markAction: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -146,7 +164,8 @@ fun LineRow(
     val markColor = mark.color()
     val tickColor = MaterialTheme.colorScheme.surface
     val firstLineHeight = with(LocalDensity.current) { firstLine.lineHeight.toDp() }
-    val outlined = if (MaterialTheme.appearance.outlines) outline else RowOutline.NONE
+    val outlines = MaterialTheme.appearance.outlines
+    val outlined = if (outlines || fill.isSpecified) outline else RowOutline.NONE
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val corner = MaterialTheme.shapes.medium.topStart
     val top = if (outlined.opens) TopPadding + OutlineGap else TopPadding
@@ -168,9 +187,12 @@ fun LineRow(
                 val markStroke = Stroke(LineWidth.value, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 val left = if (rtl) OutlineEnd.toPx() else OutlineInset.toPx()
                 val right = size.width - if (rtl) OutlineInset.toPx() else OutlineEnd.toPx()
-                val frame = outlinePath(outlined, left, right, OutlineGap.toPx(), corner.toPx(size, this))
+                val radius = corner.toPx(size, this)
+                val frame = if (outlines) outlinePath(outlined, left, right, OutlineGap.toPx(), radius) else null
+                val filled = if (fill.isSpecified) fillPath(outlined, left, right, OutlineGap.toPx(), radius) else null
                 onDrawBehind {
-                    drawPath(frame, outlineColor, style = Stroke(OutlineWidth.toPx()))
+                    if (filled != null) drawPath(filled, fill)
+                    if (frame != null) drawPath(frame, outlineColor, style = Stroke(OutlineWidth.toPx()))
                     if (!startsLine) {
                         drawLine(lineColor, Offset(x, 0f), Offset(x, y - gap), LineWidth.toPx())
                     }

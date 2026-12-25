@@ -74,10 +74,9 @@ class ReviewFlowTest {
 
         ActivityScenario.launch<MainActivity>(MainActivity.openDump(app, dump)).use {
             compose.waitUntilExactlyOneExists(hasText("Copy all"), TIMEOUT)
-            compose.onNodeWithText("Note").performClick()
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Pin to the top"))
             compose.onNodeWithText("Pin to the top").performClick()
-            compose.waitUntilExactlyOneExists(hasText("Pinned · Note"), TIMEOUT)
-            compose.onNodeWithText("Cancel").performClick()
+            compose.waitUntilExactlyOneExists(hasText("Unpin"), TIMEOUT)
 
             compose.onNodeWithContentDescription("Share").performClick()
             val chooser = shadowOf(app).nextStartedActivity

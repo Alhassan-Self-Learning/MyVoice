@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.ui.settings.AppearanceScreen
 import com.myvoice.app.ui.theme.Appearance
 import com.myvoice.app.ui.theme.AppearanceSettings
@@ -19,6 +20,7 @@ import com.myvoice.app.ui.theme.Palette
 import com.myvoice.app.ui.theme.TextSize
 import com.myvoice.app.ui.theme.ThemeMode
 import com.myvoice.app.ui.theme.colorScheme
+import com.myvoice.app.ui.theme.fill
 import com.myvoice.app.ui.theme.setThemedContent
 import com.myvoice.app.ui.theme.voiceColors
 import org.junit.Assert.assertEquals
@@ -83,7 +85,9 @@ class AppearanceTest {
                 voice.reminder to colors.surface,
                 voice.onListening to voice.listening,
                 voice.onListeningAction to voice.listeningAction,
-            )
+            ) + NoteColor.entries.map { it.fill(dark) }.flatMap {
+                listOf(colors.onSurface to it, colors.onSurfaceVariant to it, voice.reminder to it)
+            }
             pairs.forEachIndexed { index, (text, behind) ->
                 val contrast = contrast(text, behind)
                 assertTrue("$palette dark=$dark black=$black pair $index: $contrast", contrast >= 4.5f)

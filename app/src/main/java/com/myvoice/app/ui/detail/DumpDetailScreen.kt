@@ -1,15 +1,21 @@
 package com.myvoice.app.ui.detail
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,10 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -31,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myvoice.app.R
 import com.myvoice.app.data.local.DumpWithItems
+import com.myvoice.app.data.local.ItemEntity
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.organize.OnDeviceOrganizer
 import com.myvoice.app.ui.components.BackButton
@@ -46,14 +55,19 @@ import com.myvoice.app.ui.components.rememberCopyAllAction
 import com.myvoice.app.ui.components.share
 import com.myvoice.app.ui.components.shareText
 
+/** @param openItemId the note to open, when the dump has more than one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
+fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit, openItemId: Long? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    var editedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
             BackButton(onBack)
             Spacer(Modifier.weight(1f))
@@ -70,34 +84,12 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
             }
         }
         state?.let {
-            DumpContent(
-                state = it,
-                onDoneChange = viewModel::setDone,
-                onEdit = { item -> editedItemId = item },
-                onSort = viewModel::sortWithAi,
-                modifier = Modifier.weight(1f),
-            )
-            // A recording has nothing to copy until it is turned into text.
-            if (it.dump.dump.transcript.isNotEmpty()) {
+            DumpContent(it, viewModel, openItemId, Modifier.weight(1f))
+            // A recording has nothing to copy until it is turned into text. While writing, the keyboard needs the space.
+            if (it.dump.dump.transcript.isNotEmpty() && !WindowInsets.isImeVisible) {
                 BigCopyButton(stringResource(R.string.action_copy_all), onClick = rememberCopyAllAction(it.dump))
             }
         }
-    }
-
-    state?.dump?.items?.find { it.id == editedItemId }?.let { item ->
-        ItemEditor(
-            item = item,
-            onSave = { kind, text, dueAt, sectionId ->
-                viewModel.editItem(item.id, kind, text, dueAt, sectionId)
-                editedItemId = null
-            },
-            onPinnedChange = { viewModel.setPinned(item.id, it) },
-            onDelete = {
-                viewModel.deleteItem(item.id)
-                editedItemId = null
-            },
-            onDismiss = { editedItemId = null },
-        )
     }
 
     if (confirmDelete) {
@@ -121,16 +113,14 @@ fun DumpDetailScreen(viewModel: DumpDetailViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun DumpContent(
-    state: DumpDetailState,
-    onDoneChange: (Long, Boolean) -> Unit,
-    onEdit: (Long) -> Unit,
-    onSort: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun DumpContent(state: DumpDetailState, viewModel: DumpDetailViewModel, openItemId: Long?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val dump = state.dump
-    LazyColumn(modifier) {
+    val notes = dump.items.sortedBy { it.position }
+    var openedId by rememberSaveable { mutableStateOf(openItemId) }
+    // The row above the notes is the time.
+    val list = rememberLazyListState(notes.indexOfFirst { it.id == openItemId }.let { if (it > 0) it + 1 else 0 })
+    LazyColumn(modifier, list) {
         item(key = "time") {
             LineRow(LineMark.START, startsLine = true, firstLine = MaterialTheme.typography.headlineLarge) {
                 Text(
@@ -149,13 +139,6 @@ private fun DumpContent(
                 )
             }
         }
-        dump.dump.summary?.let { summary ->
-            item(key = "summary") {
-                LineRow(LineMark.NONE, outline = RowOutline.WHOLE, trailing = { CopyButton(summary) }) {
-                    Text(summary, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
         if (dump.dump.status == DumpStatus.FAILED) {
             item(key = "failed") {
                 LineRow(LineMark.NONE) {
@@ -168,37 +151,73 @@ private fun DumpContent(
                 }
             }
         }
-        items(dump.items.sortedBy { it.position }, key = { it.id }) { item ->
-            ItemRow(
-                item = item,
-                onDoneChange = { onDoneChange(item.id, it) },
-                tags = dump.tagsOf(item),
-                onClickLabel = stringResource(R.string.edit_title),
+        items(notes, key = { it.id }) { note ->
+            Note(
+                note = note,
+                tags = dump.tagsOf(note),
+                viewModel = viewModel,
                 // Sorting replaces the items, which would throw an edit in progress away.
-                onClick = if (state.sorting) null else ({ onEdit(item.id) }),
+                isOpen = !state.sorting && (notes.size == 1 || note.id == openedId),
+                isOnly = notes.size == 1,
+                onOpen = if (state.sorting) null else ({ openedId = note.id }),
             )
         }
+        // Until the words are sorted they are the note.
+        if (notes.isEmpty() && dump.dump.transcript.isNotEmpty()) {
+            item(key = "words") {
+                LineRow(
+                    mark = LineMark.TALK,
+                    modifier = if (state.sorting) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = stringResource(R.string.edit_title), onClick = viewModel::keepAsNote)
+                    },
+                    outline = RowOutline.WHOLE,
+                    trailing = { CopyButton(dump.dump.transcript) },
+                ) { Text(dump.dump.transcript, style = MaterialTheme.typography.bodyLarge) }
+            }
+        }
         val now = System.currentTimeMillis()
-        if (dump.items.any { it.completedAt == null && (it.dueAt ?: 0) > now }) {
+        if (notes.any { it.completedAt == null && (it.dueAt ?: 0) > now }) {
             item(key = "reminders") { NotificationsOffNote(Modifier.padding(start = 64.dp)) }
         }
         if (dump.dump.transcript.isNotEmpty() && (state.sorting || state.canSortWithAi)) {
-            item(key = "sorting") { SortingRow(state, onSort) }
+            item(key = "sorting") { SortingRow(state, viewModel::sortWithAi) }
         }
         if (dump.dump.audioFile != null) {
             item(key = "recording") { RecordingSection(dump.dump) }
         }
-        if (dump.dump.transcript.isEmpty()) return@LazyColumn
-        item(key = "transcript") {
-            LineRow(LineMark.TALK, outline = RowOutline.WHOLE, trailing = { CopyButton(dump.dump.transcript) }) {
-                Text(
-                    stringResource(R.string.detail_transcript),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                SelectionContainer {
-                    Text(dump.dump.transcript, style = MaterialTheme.typography.bodyLarge)
-                }
+    }
+}
+
+/** One note. When it is open its words can be changed in place, and everything else about it is below them. */
+@Composable
+private fun Note(
+    note: ItemEntity,
+    tags: List<String>,
+    viewModel: DumpDetailViewModel,
+    isOpen: Boolean,
+    isOnly: Boolean,
+    onOpen: (() -> Unit)?,
+) {
+    val field = if (isOpen) rememberTextFieldState(note.text) else null
+    if (field != null) {
+        LaunchedEffect(field) {
+            snapshotFlow { field.text.toString() }.collect { viewModel.saveText(note.id, it) }
+        }
+    }
+    Column {
+        ItemRow(
+            item = note,
+            onDoneChange = { viewModel.setDone(note.id, it) },
+            tags = tags,
+            field = field,
+            onClickLabel = stringResource(R.string.edit_title),
+            onClick = onOpen.takeIf { !isOpen },
+        )
+        if (isOpen) {
+            LineRow(LineMark.NONE) {
+                NoteControls(note, viewModel, canDelete = !isOnly, modifier = Modifier.padding(end = 8.dp))
             }
         }
     }

@@ -9,6 +9,7 @@ import com.myvoice.app.data.local.SectionEntity
 import com.myvoice.app.domain.CaptureSource
 import com.myvoice.app.domain.DumpStatus
 import com.myvoice.app.domain.ItemKind
+import com.myvoice.app.domain.NoteColor
 import com.myvoice.app.domain.organize.OrganizeRequest
 import com.myvoice.app.domain.organize.OrganizedDump
 import com.myvoice.app.domain.organize.Organizer
@@ -135,9 +136,19 @@ class DumpRepository(
         dao.setCompleted(itemId, if (done) now else null, now)
     }
 
+    /** An item can't be without words, so a blank [text] leaves the last ones. */
+    suspend fun setText(itemId: Long, text: String) {
+        if (text.isNotBlank()) dao.setText(itemId, text.trim(), clock())
+    }
+
     /** Only tasks have a due time, so it is dropped for the other kinds. */
-    suspend fun editItem(itemId: Long, kind: ItemKind, text: String, dueAt: Long?, sectionId: Long?) =
-        dao.updateItem(itemId, kind, text.trim(), dueAt.takeIf { kind == ItemKind.TASK }, sectionId, clock())
+    suspend fun setKind(itemId: Long, kind: ItemKind, dueAt: Long?) =
+        dao.setKind(itemId, kind, dueAt.takeIf { kind == ItemKind.TASK }, clock())
+
+    suspend fun setColor(itemId: Long, color: NoteColor?) = dao.setColor(itemId, color, clock())
+
+    /** Makes one note of the words of a dump that could not be sorted, so that they can be changed. */
+    suspend fun keepAsNote(dumpId: Long) = dao.keepAsNote(dumpId, clock())
 
     /** Puts an item in a section, or takes it out of its section when [sectionId] is null. */
     suspend fun setSection(itemId: Long, sectionId: Long?) = dao.setSection(itemId, sectionId, clock())
@@ -158,7 +169,7 @@ class DumpRepository(
 
     suspend fun allSections(): List<SectionEntity> = dao.allSections()
 
-    suspend fun setDue(itemId: Long, dueAt: Long) = dao.setDue(itemId, dueAt, clock())
+    suspend fun setDue(itemId: Long, dueAt: Long?) = dao.setDue(itemId, dueAt, clock())
 
     suspend fun setPinned(itemId: Long, pinned: Boolean) = dao.setPinned(itemId, pinned, clock())
 

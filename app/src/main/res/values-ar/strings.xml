@@ -71,7 +71,6 @@
     <string name="settings_speech_downloading">جارٍ التنزيل</string>
     <string name="settings_speech_unsupported">يُسجَّل صوتك بدلًا من ذلك</string>
 
-    <string name="detail_transcript">ما قلته</string>
     <string name="detail_failed">تعذّر ترتيب هذا التفريغ، لكن كلماتك محفوظة أدناه.</string>
     <string name="detail_delete_title">حذف هذا التفريغ؟</string>
     <string name="detail_delete_body">سيُحذف النص وكل ما رُتّب منه. لا يمكن التراجع عن ذلك.</string>
@@ -85,6 +84,17 @@
     <string name="edit_add_time">إضافة تاريخ ووقت</string>
     <string name="edit_remove_time">إزالة التاريخ والوقت</string>
     <string name="edit_delete">حذف هذا العنصر</string>
+    <string name="note_color">اللون</string>
+    <string name="note_color_none">بلا لون</string>
+    <string name="note_color_rose">وردي</string>
+    <string name="note_color_yellow">أصفر</string>
+    <string name="note_color_green">أخضر</string>
+    <string name="note_color_teal">فيروزي</string>
+    <string name="note_color_blue">أزرق</string>
+    <string name="note_color_violet">بنفسجي</string>
+    <string name="note_kind">النوع</string>
+    <string name="edit_delete_title">حذف هذا العنصر؟</string>
+    <string name="edit_delete_body">سيُحذف هذا العنصر وحده. لا يمكن التراجع عن ذلك.</string>
     <string name="action_next">التالي</string>
 
     <string name="ai_no_key">لم يعد بالإمكان قراءة المفتاح المحفوظ. أدخله مجددًا في الإعدادات.</string>

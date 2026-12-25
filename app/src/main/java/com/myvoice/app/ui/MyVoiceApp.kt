@@ -110,7 +110,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                     entry<Today> {
                         TodayScreen(
                             viewModel = viewModel { TodayViewModel(repository) },
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenDump = { dumpId, itemId -> backStack.add(DumpDetail(dumpId, itemId)) },
                             onCapture = { backStack.add(Capture) },
                             onOpenLibrary = { backStack.add(Library) },
                             onOpenSettings = { backStack.add(Settings) },
@@ -122,7 +122,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                         LibraryScreen(
                             viewModel = viewModel { LibraryViewModel(repository) },
                             onBack = ::goBack,
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenItem = { backStack.add(DumpDetail(it.dumpId, it.id)) },
                         )
                     }
                     entry<Settings> {
@@ -153,7 +153,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                         ReviewScreen(
                             viewModel = viewModel { ReviewViewModel(repository) },
                             onBack = ::goBack,
-                            onOpenDump = { backStack.add(DumpDetail(it)) },
+                            onOpenItem = { backStack.add(DumpDetail(it.dumpId, it.id)) },
                         )
                     }
                     entry<Shortcut> {
@@ -175,6 +175,7 @@ fun MyVoiceApp(container: AppContainer, requested: NavKey? = null, onRequestShow
                                 DumpDetailViewModel(key.dumpId, repository, container.organizer, container.aiSettings)
                             },
                             onBack = ::goBack,
+                            openItemId = key.itemId,
                         )
                     }
                 },

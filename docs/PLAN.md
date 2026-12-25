@@ -7,7 +7,7 @@ This file is the shared reference for every stage. Update it in the same pull re
 ## What must be there
 
 1. **AI integration.** Google Gemini organizes the dump, using the owner's own API key.
-2. **Copy everywhere.** Every item, every transcript and every whole dump has a copy button.
+2. **Copy everywhere.** Every item and every whole dump has a copy button.
 3. **Power button shortcut.** Holding the power button opens MyVoice already listening.
 4. **Built for Android**, with a distinctive look and a simple icon that reflects the idea.
 
@@ -91,7 +91,7 @@ Any schema change needs a Room migration, a committed schema file in `app/schema
 
 `AiFirstOrganizer` asks Gemini when the owner has entered a key and left it on. Otherwise, or when Gemini fails, `OnDeviceOrganizer` works from cue phrases in both languages, with no key and no network. `dumps.organizedBy` says which one did it.
 
-Sorting again replaces the items of a dump, except those the owner has edited, finished or pinned. Those have `updatedAt` later than `createdAt`, so every change to an item must move `updatedAt`.
+Sorting again replaces the items of a dump, except those the owner has changed in any way. It is no longer offered once every item has been changed. Those have `updatedAt` later than `createdAt`, so every change to an item must move `updatedAt`.
 
 ## Notes for later stages
 
@@ -187,6 +187,16 @@ The owner adds a section with the plus next to the tabs, and renames, moves or d
 - A palette is the petrol one with its hue turned at the same brightness (`Palette.tint`). `AppearanceTest` checks the contrast of every combination. Mango and the marks of the items stay as they are.
 - The text size scales the type styles, not the density, because dialogs don't inherit a changed density.
 - From Android 12 the phone also remembers the theme, so the app starts in the right colours. Earlier versions show the phone's theme for a moment.
+
+### After stage 6: one note, not two
+
+The owner wants to see each note once. Opening a dump shows its items and nothing that repeats them.
+
+- The exact words stay in `dumps.transcript` and in backups, because sorting may drop some. The screen shows them only while there are no items. Gemini's summary is stored but not shown.
+- A note is changed in place and each change is saved at once: words, colour, section, kind, time. A dump with one note opens it; with more, tapping one does. There is no edit dialog.
+- Clearing all the words does not clear the note. Deleting is a separate step that asks first.
+- `NoteColor` is a soft fill inside the outline (`LineRow(fill)`), and no colour is the default. `AppearanceTest` checks that text stays readable on each. None of them is mango.
+- There is no tab for open tasks, at the owner's request. They are in the review.
 
 ### Background and battery limits, for stages 3, 5 and 6
 

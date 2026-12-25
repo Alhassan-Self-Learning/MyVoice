@@ -75,6 +75,7 @@ import com.myvoice.app.ui.sections.LocalSections
 import com.myvoice.app.ui.sections.NewSectionDialog
 import com.myvoice.app.ui.sections.SectionEditor
 import com.myvoice.app.ui.sections.SectionPicker
+import com.myvoice.app.ui.theme.fill
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,7 +84,7 @@ import java.time.ZoneId
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
-    onOpenDump: (Long) -> Unit,
+    onOpenDump: (dumpId: Long, itemId: Long?) -> Unit,
     onCapture: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -149,7 +150,7 @@ fun TodayScreen(
                         startsDay = older?.dump?.createdAt?.toDay() != day && day != LocalDate.now(),
                         onDoneChange = viewModel::setDone,
                         onFile = { filing = it },
-                        onOpen = { onOpenDump(dump.dump.id) },
+                        onOpen = { onOpenDump(dump.dump.id, it) },
                     )
                 }
             }
@@ -250,7 +251,7 @@ private fun SectionItems(
     section: SectionEntity,
     viewModel: TodayViewModel,
     onEdit: () -> Unit,
-    onOpenDump: (Long) -> Unit,
+    onOpenDump: (dumpId: Long, itemId: Long?) -> Unit,
     onFile: (ItemEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -283,7 +284,7 @@ private fun SectionItems(
                         startsLine = index == 0,
                         showSection = false,
                         onLongClick = { onFile(item) },
-                        onClick = { onOpenDump(item.dumpId) },
+                        onClick = { onOpenDump(item.dumpId, item.id) },
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -324,11 +325,11 @@ private fun LazyListScope.dumpRows(
     startsDay: Boolean,
     onDoneChange: (Long, Boolean) -> Unit,
     onFile: (ItemEntity) -> Unit,
-    onOpen: () -> Unit,
+    onOpen: (itemId: Long?) -> Unit,
 ) {
     val id = dump.dump.id
     if (dump.items.isEmpty()) {
-        item(key = "words-$id") { UnsortedRow(dump, onOpen, Modifier.animateItem()) }
+        item(key = "words-$id") { UnsortedRow(dump, { onOpen(null) }, Modifier.animateItem()) }
     }
     val last = dump.items.maxByOrNull(ItemEntity::position)
     dump.items.sortedByDescending(ItemEntity::position).forEach { item ->
@@ -338,13 +339,13 @@ private fun LazyListScope.dumpRows(
                 onDoneChange = { onDoneChange(item.id, it) },
                 outline = if (item == last) RowOutline.BOTTOM else RowOutline.MIDDLE,
                 onLongClick = { onFile(item) },
-                onClick = onOpen,
+                onClick = { onOpen(item.id) },
                 modifier = Modifier.animateItem(),
             )
         }
     }
     item(key = "dump-$id") {
-        DumpStart(dump, startsLine = isOldest && !startsDay, onOpen = onOpen, modifier = Modifier.animateItem())
+        DumpStart(dump, startsLine = isOldest && !startsDay, onOpen = { onOpen(null) }, modifier = Modifier.animateItem())
     }
     if (startsDay) {
         item(key = "day-$id") { DayRow(dump.dump.createdAt, startsLine = isOldest, modifier = Modifier.animateItem()) }
@@ -399,6 +400,8 @@ private fun DumpStart(dump: DumpWithItems, startsLine: Boolean, onOpen: () -> Un
         modifier = modifier.clickable(onClick = onOpen),
         startsLine = startsLine,
         outline = RowOutline.TOP,
+        // A dump that is a single note looks like one.
+        fill = dump.items.singleOrNull()?.color.fill,
         trailing = {
             // A recording has no words to copy until it is turned into text.
             if (dump.dump.transcript.isNotEmpty()) {

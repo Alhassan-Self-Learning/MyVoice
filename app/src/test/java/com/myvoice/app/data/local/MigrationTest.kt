@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.myvoice.app.domain.NoteColor
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -42,7 +43,7 @@ class MigrationTest {
     }
 
     @Test
-    fun `everything caught with version 1 is still there, and can go in a section`() = runBlocking {
+    fun `everything caught with version 1 is still there, and can go in a section and get a color`() = runBlocking {
         createOld(
             1,
             "INSERT INTO dumps (id, transcript, source, status, createdAt, updatedAt) VALUES (1, 'milk', 'VOICE', 'ORGANIZED', 1, 1)",
@@ -62,8 +63,28 @@ class MigrationTest {
         val section = dao.addSection("Home")
         dao.setSection(7, section, now = 5)
         assertEquals("Milk", dao.observeSectionItems(section).first().single().text)
+        dao.setColor(7, NoteColor.BLUE, now = 6)
+        assertEquals(NoteColor.BLUE, dao.allDumps().single().items.single().color)
         dao.deleteSection(section)
         assertNull(dao.allDumps().single().items.single().sectionId)
+        database.close()
+    }
+
+    @Test
+    fun `everything caught with version 2 is still there, in its section`() = runBlocking {
+        createOld(
+            2,
+            "INSERT INTO dumps (id, transcript, source, status, createdAt, updatedAt) VALUES (1, 'milk', 'VOICE', 'ORGANIZED', 1, 1)",
+            "INSERT INTO sections (id, name, position) VALUES (3, 'Home', 1)",
+            "INSERT INTO items (id, dumpId, kind, text, position, pinned, createdAt, updatedAt, sectionId) " +
+                "VALUES (7, 1, 'NOTE', 'Milk', 0, 0, 1, 1, 3)",
+        )
+
+        val database = MyVoiceDatabase.open(context, NAME)
+        val item = database.dumpDao().observeSectionItems(3).first().single()
+
+        assertEquals("Milk", item.text)
+        assertNull(item.color)
         database.close()
     }
 
